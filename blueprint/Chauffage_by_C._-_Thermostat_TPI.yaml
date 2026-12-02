@@ -2,7 +2,7 @@ blueprint:
   name: Chauffage by C. - Thermostat TPI
   description: "
 
-    version TPI : v.1.16 - 2026-10-18
+    version TPI : v.1.17 - 2026-11-08
     
     auteur : Ciscoo45
     
@@ -447,8 +447,36 @@ variables:
 
 
 
+# Disponibilité : variables accessibles dès l'attachement des triggers template.
+trigger_variables:
+  temperature_interieure_trigger: !input entity_temp_int
+  temperature_exterieure_trigger: !input entity_temp_ext
+  consigne_trigger: !input entity_consigne
+
 # Evènements déclencheurs
 trigger:
+
+  # Ces deux templates ne déclenchent qu'au changement de validité.
+  # Les variations numériques ordinaires des sondes ne redémarrent pas le cycle.
+  - platform: template
+    id: donnees_invalides
+    value_template: >-
+      {{ not (is_number(states(temperature_interieure_trigger))
+              and is_number(states(temperature_exterieure_trigger))
+              and is_number(states(consigne_trigger))) }}
+
+  - platform: template
+    id: donnees_retablies
+    value_template: >-
+      {{ is_number(states(temperature_interieure_trigger))
+         and is_number(states(temperature_exterieure_trigger))
+         and is_number(states(consigne_trigger)) }}
+
+  # Un template déjà vrai au chargement ne produit pas de transition.
+  - platform: homeassistant
+    event: start
+  - platform: event
+    event_type: automation_reloaded
 
   # toutes les 10min
   - platform: time_pattern
@@ -512,15 +540,21 @@ action:
       temp_ext: '{{ states(entity_temp_ext) }}'
       temp_int: '{{ states(entity_temp_int) }}'
       puissance: >-
-        {% set val = coeff_c * ((consigne | float) - (temp_int | float)) + coeff_t * ((consigne | float) - (temp_ext | float)) %}
-        {% if val > 1 and not fenetre_ouverte %}
-          {% set val = 100 %}
-        {% elif val < 0 or fenetre_ouverte %}
-          {% set val = 0 %}
+        {# Une erreur de conversion ne doit pas laisser un relais allumé après
+           l'annulation du délai du cycle précédent par mode: restart. #}
+        {% if not (is_number(consigne) and is_number(temp_int) and is_number(temp_ext)) %}
+          {{ 0 }}
         {% else %}
-          {% set val = ((val * 100) | round(0)) %}
+          {% set val = coeff_c * ((consigne | float) - (temp_int | float)) + coeff_t * ((consigne | float) - (temp_ext | float)) %}
+          {% if val > 1 and not fenetre_ouverte %}
+            {% set val = 100 %}
+          {% elif val < 0 or fenetre_ouverte %}
+            {% set val = 0 %}
+          {% else %}
+            {% set val = ((val * 100) | round(0)) %}
+          {% endif %}
+          {{ val }}
         {% endif %}
-        {{ val }}
       temps_chauffe: '{{ puissance * 6 }}'
 
 
