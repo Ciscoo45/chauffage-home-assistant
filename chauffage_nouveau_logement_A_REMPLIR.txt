@@ -1,0 +1,95 @@
+CHAUFFAGE — FICHE DU NOUVEAU LOGEMENT
+Modèle documentaire 1 — 02/12/2026 — à remplir puis me retourner.
+Ce TXT sert à préparer les fichiers HA ; il ne s'importe pas directement dans HA.
+Remplacer <...>, dupliquer les lignes utiles. « aucun » = absent ; « à définir » = plus tard.
+Ne mettre aucun mot de passe, clé API ou jeton dans cette fiche.
+
+1. LOGEMENT ET BASE
+Nom affiché / identifiant court : <Maison / maison>
+Adresse, code postal, commune, pays : <...>
+Latitude / longitude (si connues) : <...> ; fuseau : Europe/Paris
+HA : <URL> ; version : <...> ; installation : <HA OS / Container / autre>
+Serveur : <HA indépendant neuf / HA indépendant déjà utilisé / même HA que Melleray>
+Zone de présence du logement : <zone.home ou autre entité>
+Dashboard souhaité : <nom / chemin, ex. maison>
+Dépôt : https://github.com/Ciscoo45/chauffage-home-assistant
+Base : branche Week-Vs-WE ; version visée 1.50 ; tag/commit exact : <à confirmer>
+Compléments souhaités : cumuls 7/30 jours MELL-021 + noms préfixés MELL-022 : oui
+Contrat : <Tempo / autre> ; puissance souscrite : <...> kVA
+Jours travaillés / pays-région des jours fériés : <lun-ven / FR / ...>
+Fonctions à retirer du projet complet : <aucune, ou liste>
+Autres widgets personnels à conserver sur l'accueil : <aucun, ou liste + entités>
+
+2. PERSONNES — une ligne par occupant, pas par compte de connexion HA
+Format : identifiant | nom affiché | entité person | source(s) de présence device_tracker
+<alice> | <Alice> | <person.alice> | <device_tracker.telephone_alice>
+<...> | <...> | <...> | <...>
+
+3. APPAREILS À NOTIFIER — enregistrés sur CE serveur dans l'application Companion
+Format : propriétaire (identifiant ci-dessus) | nom | téléphone/tablette | Android/iOS | action notify
+<alice> | <Téléphone Alice> | <téléphone> | <Android> | <notify.mobile_app_...>
+<alice> | <iPad Alice> | <tablette> | <iOS> | <notify.mobile_app_...>
+<...> | <...> | <...> | <...> | <...>
+Préférences initiales Tempo/EcoWatt par personne : <à régler dans le dashboard, ou détails>
+« Appareils présents » = appareils de la personne présente, y compris ses tablettes.
+
+4. PIÈCES — dans l'ordre souhaité sur le dashboard
+Identifiants courts uniques : salon, cuisine, chambre_1… sans espace ni accent.
+Format : identifiant | nom affiché | étage | présence (maison ou identifiant personne) | prête/future
+<salon> | <Salon> | <RDC> | <maison> | <prête>
+<...> | <...> | <...> | <...> | <...>
+
+SONDES — les véritables entity_id de HA ; une même sonde peut servir à plusieurs pièces
+Format : pièce | température °C | humidité % ou aucun | batterie % ou aucun
+<salon> | <sensor.maison_salon_temperature> | <sensor.maison_salon_humidite> | <sensor.maison_salon_batterie>
+<...> | <...> | <...> | <...>
+
+RADIATEURS — une ligne par appareil physique ; ne jamais compter deux fois sa puissance
+Format : pièce | commande switch/climate | puissance W | normal/inversé/RF/autre | modèle + intégration
+<salon> | <switch.maison_salon_radiateur_1> | <1000> | <normal> | <modèle / ZHA>
+<...> | <...> | <...> | <...> | <...>
+Normal = ON chauffe ; inversé = OFF chauffe. Pour RF/autre : préciser commandes chauffe/arrêt.
+Commandes particulières / presets climate / état confirmé ou estimé : <aucun, ou détails>
+Radiateurs commandés ensemble / pièce affichée utilisant un autre chauffage : <aucun, ou détails>
+
+5. OUVERTURES — une ligne par contact physique, même s'il protège plusieurs pièces
+Format : nom | porte/fenêtre | entité | état ouvert | pièce affichée | pièces dont on suspend la chauffe
+<Porte atelier> | <porte> | <binary_sensor.maison_atelier_porte_1> | <on> | <atelier> | <atelier, studio>
+<aucune ou autres lignes>
+
+6. SOURCES DU LOGEMENT — indiquer les entity_id, ou « à configurer »
+OWM ressenti : <sensor....>
+Météo-France ressenti : <sensor.... ou à calculer> ; prévisions : <weather....>
+Sonde extérieure locale : <sensor.... ou aucun> ; secours fixe : 0 °C
+EcoWatt : maintenant <sensor....> ; aujourd'hui <sensor....> ; calendrier <calendar....>
+Linky (facultatif) : intégration <...> ; puissance <sensor.... + unité W/VA> ; autres entités <...>
+Si contrat autre que Tempo : heures HC/HP et tarifs €/kWh ou leurs entités : <...>
+
+7. RÉGLAGES ET EXCEPTIONS — valeurs globales, puis uniquement les exceptions
+Présence / Absence / Boost : <... °C / ... °C / ... °C et ... min>
+Réductions Tempo Blanc / Rouge / Absence Auto : <... °C / ... °C / ... °C>
+Hors-gel proposé : mini 8 °C ; humidité 55 % ; plafond 18 °C ; fraîcheur T 12 h / HR 24 h.
+EcoWatt proposé : Orange -1 °C / 60 min ; Rouge -2 °C / 120 min.
+TPI : coefficients de chaque pièce <connus : préciser / à calibrer> ; cycle proposé 10 min.
+Horaires semaine / WE / fériés : <à configurer dans Scheduler, ou horaires par pièce>
+Exceptions (valeurs, fonctions activées, télétravail, vacances, autres sources météo) : <aucune ou détails>
+Programmations Scheduler existantes : <aucune, ou entités + export des horaires>
+Boutons physiques Boost/Arrêt : <aucun, ou pièce + modèle + intégration + export des déclencheurs>
+Options des relais pour la vue Prog (Turbo, comportement au démarrage…) : <aucun, ou entités par pièce>
+
+8. PRÉPARATION — état seulement, jamais les secrets
+RTE : compte <existant/nouveau> ; application dédiée créée <oui/non> ; accès saisis dans HA <oui/non>
+OWM : clé <existante/nouvelle> saisie dans HA <oui/non> ; mode <current/v3.0> ; bon lieu <oui/non>
+Météo-France : nouvelle commune configurée <oui/non> ; Tempo : aucune clé à demander.
+Companion + personnes + présence configurés sur ce HA : <oui/non/en partie>
+Sondes/relais/contacts intégrés, entités vérifiées : <oui/non/en partie>
+Cartes/intégrations du README installées : <oui/non/manquantes : ...>
+HA déjà utilisé : joindre seulement les inclusions de configuration.yaml utiles au chauffage,
+et les éventuels fichiers chauffage existants, sans secrets ni sauvegarde complète.
+
+NOMMAGE FACULTATIF À PRÉPARER AVANT LA FICHE
+sensor.<lieu>_<piece>_temperature / _humidite / _batterie
+switch.<lieu>_<piece>_radiateur_1 ; binary_sensor.<lieu>_<piece>_porte_1 ou _fenetre_1
+Les noms déjà existants conviennent aussi : fournir les IDs exacts, pas seulement les libellés.
+Les helpers, groupes et instances de blueprints seront préparés à partir de cette fiche.
+Les nouveaux fichiers YAML de config chauffage seront nommés chauffage_*.yaml.

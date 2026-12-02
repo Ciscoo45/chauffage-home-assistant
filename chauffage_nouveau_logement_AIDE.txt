@@ -1,0 +1,101 @@
+DÉPLOYER LE CHAUFFAGE DANS UN AUTRE LOGEMENT — AIDE COURTE
+02/12/2026 — accompagne chauffage_nouveau_logement_A_REMPLIR.txt
+Document de préparation uniquement : aucun nouveau code MELL ni installation HA.
+
+COMMENT FAIRE SIMPLE
+1. Préparer HA, les intégrations, les équipements et l'application Companion.
+2. Remplir la fiche avec les vrais identifiants ; garder « à définir » pour les réglages futurs.
+3. Avec la fiche et un commit GitHub précis, préparer un pack adapté : helpers,
+   instances de blueprints, notifications, compteurs, cartes et instructions de fusion.
+4. Vérifier une pièce avant de généraliser ; les horaires restent à créer dans Scheduler
+   s'ils n'ont pas été fournis. Le TXT seul n'est pas un installateur automatique.
+
+Ne pas créer manuellement tous les helpers : ils seront générés à partir des modèles.
+Garder la logique et l'aspect de Melleray, sans recopier ses puissances, coefficients TPI,
+personnes, coordonnées météo, IDs de boutons ou compteurs historiques.
+Ne pas cloner la base Recorder ni les compteurs d'énergie de l'ancien logement.
+Le suivi de consommation du nouveau logement commence avec ses propres données.
+
+La version GitHub v1.50 et les livraisons MELL sont deux repères distincts.
+Vérifier le contenu réellement publié avant de générer : le dépôt peut être en retard.
+MELL-021 ajoute les cumuls 7/30 jours ; MELL-022 préfixe 13 noms de fichiers.
+Le composant expérimental MELL-006 ne fait pas partie de la solution retenue.
+
+ACCÈS EXTERNES : QUE PEUT-ON RÉUTILISER ?
+
+Tempo : rien à redemander. L'API Couleur Tempo utilisée ici est publique sans clé [1].
+Vérifier le CONTRAT du nouveau logement. Hors Tempo, conserver EcoWatt est possible,
+mais les tarifs, périodes HC/HP et corrections Tempo doivent être adaptés/désactivés.
+
+EcoWatt RTE : l'adresse du logement n'impose pas un nouveau compte. Prévoir une application
+RTE dédiée au nouvel HA, abonnée à l'API EcoWatt, avec son client_id et son client_secret [2].
+Le quota documenté est d'un appel toutes les 15 minutes par identifiant [3] : partager
+le même couple entre deux HA indépendants risque de dépasser ce quota (erreur 429).
+Le compte existant peut servir à gérer l'autre application, selon les possibilités du portail.
+Une collecte mutualisée est une autre solution, mais ajoute une dépendance entre logements.
+Ne pas copier le jeton OAuth temporaire : MyEcoWatt le renouvelle à partir des identifiants [2,4].
+
+OpenWeatherMap : la clé existante peut servir pour d'autres coordonnées sous le même compte [5].
+Configurer le nouveau lieu ; les quotas du compte se partagent entre les installations [6].
+Une nouvelle clé facilite la gestion sans créer un quota supplémentaire.
+Le mode HA « current » suffit au ressenti courant du chauffage et ne demande pas
+l'abonnement One Call. Si les prévisions One Call sont souhaitées, vérifier l'accès
+au mode v3.0 documenté par HA et son abonnement ; ce n'est pas requis pour le chauffage [7].
+
+Météo-France native HA : aucune clé API personnelle à demander ; ajouter la commune [8].
+Relever les entités réellement créées. Si le ressenti n'existe pas directement,
+indiquer « à calculer » : le secours sera raccordé aux données de cette intégration.
+Le changement de commune impose une nouvelle source météo, pas une nouvelle clé personnelle.
+
+Linky : renseigner l'intégration et les entités du NOUVEAU compteur si l'accueil doit
+les afficher. Un accès cloud au compteur, s'il est utilisé, doit autoriser ce compteur.
+Avec un lecteur TIC local, il n'y a pas de jeton cloud Linky à recopier.
+Les estimations chauffage du projet utilisent puissances/commandes et tarifs Tempo :
+elles ne nécessitent pas de mesure individuelle Linky de chaque radiateur.
+
+Companion : enregistrer téléphones/tablettes sur le nouveau serveur, puis relever leurs
+actions notify.mobile_app_* et leurs trackers ; ne pas recopier des jetons de l'ancien HA.
+Une éventuelle autorisation API d'administration HA sera propre au serveur cible,
+uniquement si nécessaire au déploiement. Aucun secret à inclure dans la fiche ou sur GitHub.
+Pour un autre propriétaire, privilégier ses propres comptes et accès.
+
+LES QUELQUES DÉTAILS QUI ÉVITENT UNE MAUVAISE REPRISE
+- Une entité person est distincte du compte de connexion HA. La présence doit viser
+  le nouveau logement. « Appareils présents » suit la personne, pas chaque tablette.
+- Deux logements sur le MÊME HA nécessitent aussi des helpers, groupes, tableaux de bord
+  et filtres de zone distincts ; ce n'est pas une simple copie avec les mêmes IDs.
+- Un libellé d'appareil modifié ne change pas forcément son entity_id : vérifier celui-ci.
+- Relais normal ON=chauffe ; inversé OFF=chauffe. Pour fil pilote/RF, préciser le montage
+  et les commandes disponibles. Le blueprint climate actuel utilise exactement
+  les presets Comfort et Stop ; d'autres presets demandent une adaptation.
+- Une zone TPI partage son choix relais/climate et normal/inversé. Signaler des
+  radiateurs de types ou polarités différents dans une pièce : une adaptation est nécessaire.
+- Un état RF affiché ne prouve pas la réception physique. Ne pas inventer d'acquittement.
+- Une seule ligne par radiateur physique et par contact physique ; les pièces peuvent
+  partager une sonde, un chauffage ou une porte. Indiquer explicitement ces partages.
+- Les coefficients TPI dépendent du logement. Les valeurs 8/18 °C, 55 %, etc. dans la fiche
+  sont des propositions modifiables, pas des mesures ni un réglage thermique validé.
+- Les horaires Scheduler, les associations Zigbee et les intégrations configurées dans
+  l'interface ne sont pas recréés par la simple copie des YAML du dépôt.
+- Les boutons physiques demandent les nouveaux déclencheurs réels (device_id, événement
+  ZHA/MQTT, etc.) ; un export ciblé suffit, sans livrer une sauvegarde contenant des secrets.
+
+DÉPENDANCES DU DASHBOARD COMPLET
+Marketplace : Button Card 7+, Decluttering Card, NumberBox Card, hui-element,
+Multiple Entity Row, Template Entity Row, Scheduler Card, ApexCharts Card, Mushroom, card-mod.
+Intégrations : Browser Mod, Scheduler Component, MyEcoWatt by RTE ; natives selon usages :
+Workday, Mobile App/Companion, OpenWeatherMap, Météo-France, Recorder.
+Voir le README du commit retenu pour les versions et l'installation. Pas de SQLite Web requis.
+
+SOURCES PRIMAIRES CONSULTÉES LE 02/12/2026
+[1] https://www.api-couleur-tempo.fr/
+[2] https://github.com/kamaradclimber/rte-ecowatt
+[3] https://data.rte-france.com/catalog/-/api/doc/user-guide/Ecowatt/5.0
+[4] https://data.rte-france.com/en/faq/
+[5] https://openweathermap.org/appid
+[6] https://openweathermap.org/faq
+[7] https://www.home-assistant.io/integrations/openweathermap/
+[8] https://www.home-assistant.io/integrations/meteo_france/
+
+Base locale relue : README-fr v1.50, inventaires MELL-020/MELL-022, blueprints TPI,
+registres notifications/ouvertures et estimation énergétique MELL-018.
