@@ -123,7 +123,7 @@ blueprint:
 
     ## Paramétrage du Blueprint
 
-  source_url: https://github.com/Ciscoo45/chauffage-home-assistant/blob/main/blueprint/Chauffage_by_C._-_Tempo.yaml
+  source_url: https://github.com/Ciscoo45/chauffage-home-assistant/blob/Week-Vs-WE/blueprint/Chauffage_by_C._-_Tempo.yaml
   domain: automation
 
 
