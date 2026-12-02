@@ -1,79 +1,194 @@
-## Ciscoo45 - Chauffage Home Assistant
+# Ciscoo45 — Home Assistant Heating
 
-This README file is available in: [English](README.md) | [Français](README-fr.md)
+**English** | [Français](README-fr.md) · [v1.50 changelog](CHANGELOG.md)
 
-Complete implementation of a heating management system for Home Assistant
-    
-## Notes
+**Project version: v1.50** — Room-by-room electric heating management for Home Assistant: TPI regulation, weekday/weekend scheduling, presence, Boost, frost protection with optional humidity control, EDF Tempo and EcoWatt RTE demand response.
 
-- Currently supports electric radiators only.
-- A "simple" integration in terms of technologies used (YAML files organized into subfolders + blueprints for specific features): requires manual installation but makes the code easy to understand, maintain, and extend.
+The project uses **dedicated blueprints**, YAML files organised by domain and reusable dashboard cards. Installation is manual: adapt the Melleray examples to your home's rooms, sensors, devices and occupants.
 
-## Implemented Features
+This version brings together the changes since v1.30, through the rollout of reusable cards in MELL-020. **v1.50** is the public project version; **MELL-xxx** references identify development deliveries, and each blueprint retains its own version.
 
-- **Time-based scheduling** for Home and Away modes (via Scheduler).
-- **Separate weekday and weekend schedules**, with the option to use weekend schedules during holidays and public holidays (also suitable for working from home).
-- **Manual mode** with a fixed target temperature, overriding Home / Away schedules.
-- **Frost Protection mode**, with an optional maximum humidity threshold to control heating.
-- **Temporary override (Boost)** with the option to return to the previous state or switch to another mode. Supports physical switches and mobile notifications sent to people currently at home, allowing them to extend or stop the Boost period.
-- **Automatic absence detection**, supporting both whole-home absence and a primary occupant assigned to a specific room. When that person is away, only the relevant rooms have their temperature reduced, while shared rooms remain unaffected. Presence can also be manually forced (e.g., when guests are staying).
-- **EDF Tempo tariff management**, with configurable automatic temperature reductions on White and/or Red days. Day colors and electricity rates are retrieved via api-couleur-tempo.fr (avoiding any reliability issues with the RTE API).
-- **Door and window opening detection**, with automatic heating suspension after a configurable delay, optional heating restart when the opening is closed, and support for multiple doors/windows per room.
-- **Multiple radiators per room**, controlled together.
-- **Pilot wire control**, with an optional inverted mode (e.g., Sonoff ZBMINI relay + diode).
-- **RF control** for radiators equipped with Delta Dore X2D modules.
-- **Electricity consumption tracking** for radiators (kWh), integrated with the Home Assistant Energy Dashboard, based on the radiator's operating time and rated power.
-- **Control switches** for heating, absence detection, and Tempo management, with both centralized master switches and individual radiator controls.
-- **Lovelace dashboard cards**:
-  - **Basic**: essential features.
-  - **Advanced**: all features, including the currently active schedule, time remaining until the next scheduled temperature change, and daily energy consumption for the room.
-  - **Heating diagnostics**: regulation graphs and direct access to schedules via Scheduler.
-- **One-time event scheduling** via Scheduler (e.g., activate Home mode for a specific room in X hours).
-- **Battery level monitoring** for temperature and humidity sensors.
-- **Simple tuning guidance** for the two main room-specific parameters: heating power and room heat loss. Default values are provided, and users can fine-tune these settings to achieve faster heating and reduce temperature oscillations simply by analyzing the regulation graphs.
-- **Consolidated outdoor temperature sensor**, with a fallback priority order: apparent temperature (OWM) > Météo-France temperature > local outdoor temperature sensor. A standalone local outdoor temperature sensor can also be used, provided it is properly positioned.
+## Features
 
-## Planned Features
+### Heating and scheduling
 
-- **Grid demand response (load reduction)**: use signals such as RTE EcoWatt (similar to services offered by Voltalis) to temporarily reduce electricity demand during grid stress events, within configurable time and temperature limits (e.g., a maximum temperature reduction of 1°C for up to 1 hour).
-- **Vacation mode**, with progressive preheating before returning home.
-- **Staggered heating control for rooms with multiple radiators** (`over_switch` mode), allowing radiator activation times to be offset to smooth electricity consumption.
-- **Local load shedding**, automatically reducing electricity consumption when measured power approaches or exceeds a configured limit, prioritizing radiators closest to their target temperature.
-- **Safety monitoring**: detection of heating failures, overheating due to unavailable or faulty sensors/relays, etc., with automatic safety measures and/or alerts.
-- **Global open-window/door alert badge** on the main dashboard, displaying the number of doors or windows left open.
+- **TPI regulation**: calculates a heating percentage from indoor/outdoor temperatures and the room's coefficients, then operates the heating over a cycle.
+- **Off, Presence, Absence, Manual and Frost protection** modes; separate weekday/weekend schedules through Scheduler, with support for holidays, public holidays and working from home.
+- One-off schedules and access to scheduling from the cards.
+- Standard or inverted relays, pilot-wire control, several heaters controlled together and **Delta Dore X2D** radio heaters, depending on the configured equipment.
+- Open-door/window detection, suspending heating after the configured delay and resuming it after closure.
+- **Auto Absence** management for the whole home or based on a room's main occupant, with presence overrides.
 
-## Installation
+Tune the TPI coefficients for each room; they are separate from the nominal wattage used for consumption estimates.
 
-    2 ways :
-    - [prefered] config files and directories to merge to your HA config dir, then edit to change entities names
-    - step by step from full documentation XLSX (needs update)
+### Frost protection and humidity
 
-Doc structure:
+Frost protection now has a **minimum temperature adjustable from 6 to 18 °C**. Its optional humidity control raises the setpoint when needed, using measured temperature and relative humidity.
 
-https://github.com/Ciscoo45/chauffage-home-assistant/blob/Week-Vs-WE/Structure%20de%20la%20documentation%20-%20xlsx.png
+| Setting | Behaviour |
+| --- | --- |
+| Minimum temperature | Room-specific lower bound for the frost-protection setpoint |
+| Humidity control | Independent option, enabled per room |
+| Maximum humidity | 40–80%, initially 55%, in steps of 5 percentage points |
+| Do not exceed | Temperature ceiling adjustable from 8 to 20 °C |
+| Calculated setpoint | Rounded up to the next tenth; applied every 30 minutes |
+| Data freshness | Temperature: 12 hours; humidity: 24 hours |
 
-<br>
-<br>
+The card shows current humidity and the settings only when relevant. The target icon's colour distinguishes an active correction, a reached ceiling and fallback when usable data is missing.
 
-## Original work
+The calculation uses the Magnus relationship between temperature and relative humidity. Manual temperature settings retain 0.5 °C steps; the calculated result has 0.1 °C resolution, without claiming equivalent physical measurement accuracy. Setting changes and validity faults are handled without waiting for the next half-hour update.
 
-**Home Assistant – Gestion de bout en bout du chauffage**
+Tempo and EcoWatt corrections can lower **the permitted ceiling**, without going below the frost-protection minimum. Example: an 18 °C ceiling, 12 °C minimum, Tempo −2 °C and EcoWatt −1 °C give an effective ceiling of 15 °C. A humidity setpoint of 14.4 °C remains at 14.4 °C; a 17 °C request is capped at 15 °C, without subtracting the reduction a second time.
 
-**Author:** Argonaute
+The calculation uses values and timestamps available in HA. It does not force a battery-powered Zigbee sensor to wake up. An unchanged history value alone does not prove that radio communication has stopped. Heating can reduce **relative** humidity, but does not remove water from the air; the target may remain unattainable at the permitted ceiling.
 
-**Source:** [Forum HACF – Gestion de bout en bout du chauffage](https://forum.hacf.fr/t/gestion-de-bout-en-bout-du-chauffage/4897)
+### Boost and priorities
 
-<br>
+**Boost** temporarily applies its own setpoint, with a configurable duration and end behaviour. It can be started from the dashboard or a physical button. Notifications allow it to be stopped or extended. The “Stop” action and its episode checks have been corrected; an action from an old Boost must not affect a new Boost.
 
-## Related project – Versatile Thermostat
+**Boost takes priority over Tempo, Auto Absence and EcoWatt reductions.** When it ends, any corrections that still apply resume. Existing opening protection and the global heating stop remain effective: Boost does not bypass them.
 
-A very comprehensive project for controlling electric radiators, thermostatic radiator valves, and air conditioning systems:
+### EDF Tempo
 
-Integration and Lovelace card available on HA Marketplace.
+- Displays today's and tomorrow's colours, the off-peak/peak period (HC/HP) and prices supplied by [API Couleur Tempo](https://www.api-couleur-tempo.fr/).
+- Global and room-level controls, with configurable **peak-hour** reductions for White and Red days.
+- Checks every **30 minutes**; validates the date of tomorrow's colour so that “Unknown” is displayed after midnight until the new information is available.
+- Notifications for the next day as soon as its colour is known, with enablement and preferences **per person**: all colours, White and Red, or Red only.
+- Choose between all of that person's devices and their devices only while they are home.
+- Settings grouped in expandable sections, with mutually exclusive choices and global/individual controls.
 
-**Versatile Thermostat pour Home Assistant**
+### EcoWatt RTE demand response
 
-**Auteur :** jmcollin78
+The **MyEcoWatt by RTE** integration supplies the signals used by this project. EcoWatt describes national electricity-grid conditions; it is separate from EDF Tempo tariff colours.
 
-**Source :** [Versatile Thermostat](https://www.versatile-thermostat.org/fr/)
+| Signal | Behaviour |
+| --- | --- |
+| Green | Encourages consumption during a favourable period; no reduction |
+| No signal | Normal operation, without an EcoWatt reduction |
+| Orange | Configurable reduction; initial values: −1 °C, 1-hour limit |
+| Red | Configurable reduction; initial values: −2 °C, 2-hour limit |
 
+EcoWatt has its own blueprint. It applies its correction after Tempo, with global and room-level enablement, reductions in **0.5 °C** steps and an optional duration limit for each colour. An **Orange → Red** transition starts the Red period; a Boost does not reset demand-response durations.
+
+The dashboard shows the current signal, upcoming periods in an expandable section, and received versus effective values. A selector lets you test **Auto, Green, No signal, Orange or Red**, with or without test notifications. If test notifications are disabled, the real RTE signal's notifications remain monitored. Tests use the same processing chain as the real signal and **actually affect setpoints**. Return to Auto after testing.
+
+EcoWatt notifications are configurable per person and colour. Their removal is requested when the signal ends; the “Clear notification” action acknowledges the episode. Room icons reflect global and local enablement: when EcoWatt correction is disabled, they return to the Tempo display.
+
+### Notifications and openings
+
+A shared mechanism manages recipients and delivery to **Android phones/tablets, iPhones and iPads**, with transport options appropriate to each platform.
+
+- Boost, heating suspension caused by an opening, and unavailable outdoor-temperature sources: notifications target the devices of people who are home.
+- Tempo and EcoWatt: colour and presence preferences for each user.
+- Protection against expired Boost actions, limited message validity and removal of old notifications where possible.
+- One alert per physical opening, even when it affects several heaters. A mobile notification is sent after at least one minute open and confirmation of suspension in the states monitored by HA; its removal is requested on closure or when all associated heaters are switched to Off.
+- Opening badges appear immediately when an associated room's heating mode is not Off, even if its relay is currently off during a TPI cycle: room, opening type and elapsed time, refreshed every 10 seconds. The background follows the theme; the outline changes from orange to red after one minute, with different shades for doors and windows.
+
+The “Devices at home” choice filters by **the person's presence**, then targets the phones and tablets registered in that person's group. It does not locate each device separately.
+
+A global count of relevant open contacts is available through `sensor.chauffage_ouvertures`. The supplied dashboard displays individual opening badges; it does not yet include a single “N openings” summary badge.
+
+Tempo notifications are ordinary notifications; Boost, opening and EcoWatt notifications are tracked and their removal is requested when the corresponding situation ends. Persistence and silent removal behave differently on Android and iOS: the mobile operating system and connectivity can delay delivery or removal.
+
+### Consolidated outdoor temperature
+
+Sources are tried in this order: **OpenWeatherMap feels-like temperature → Météo-France feels-like temperature → local outdoor sensor → fixed fallback value (0 °C in the supplied configuration)**. Diagnostics show the selected source, and notifications report relevant outages. The configuration can be adapted to prioritise a well-positioned local sensor.
+
+### Consumption, power and costs
+
+- Estimates radiator energy consumption from nominal wattage and command state, with daily off-peak, peak and total kWh.
+- Estimates the variable energy cost in euros using the Tempo prices applicable when energy is consumed, without repricing the entire day at the latest rate.
+- The “Instantaneous heating power” line is calculated as **Σ(nominal wattage × TPI demand / 100)**. A 1,000 W heater at 15% contributes 150 W; a room in Off mode contributes 0 W.
+- Clicking the watt value opens its history; existing counters are retained.
+
+The power line represents **average requested power over the TPI cycle**, not an instantaneous electrical measurement. Energy and cost totals separately follow heater command states. Linky measures the whole home, not each of these radiators individually. These figures remain estimates, exclude standing charges and may be partial after installation or source unavailability. The new counters do not recalculate earlier history.
+
+### Dashboards
+
+Three presentations are available: **Simple**, **Advanced**, and **Heating Prog / Debug**. From the temperature table, a radiator icon opens that room's pop-up; you can switch presentation or move to the previous/next room. A long press opens the corresponding full page.
+
+The 24-hour and 6-hour diagnostic charts display the **final setpoint**, after corrections, alongside measurements and heating demand. Cards retain schedules, batteries and controls specific to the installed equipment.
+
+Reuse through **Decluttering Card** is now implemented throughout: 17 shared templates cover the Simple, Advanced and Prog variants, their components and pop-ups. In the Melleray export, YAML drops from 86,207 to 28,821 lines, with approximately 72% fewer bytes. This makes maintenance easier; no rendering-speed improvement has been measured, because the cards are still expanded and displayed in the browser.
+
+## Prerequisites
+
+### Home Assistant and equipment
+
+The reference configuration uses **Home Assistant 2026.11**. Provide a temperature sensor for each zone, a humidity sensor if using that option, and a heating control compatible with the selected mode. Relays, contacts and sensors must already be integrated into HA; the reference installation uses ZHA, but it is not mandatory for all equipment.
+
+User presence relies on `person` entities and the configured presence sources. Notifications require the Home Assistant Companion app on recipient devices and their associated notification services.
+
+### Marketplace: cards and integrations
+
+Since **Home Assistant 2026.11**, **Marketplace** is built into HA and replaces HACS. Open **Settings → Marketplace** to install the projects below; a separate HACS installation is no longer needed. See the [official Marketplace documentation](https://www.home-assistant.io/integrations/marketplace/).
+
+To use **the full dashboard**, install these dashboard resources:
+
+| Project | Purpose |
+| --- | --- |
+| [Button Card](https://github.com/custom-cards/button-card) **7 or newer** | Dynamic controls, states and icons; navigation |
+| [Decluttering Card](https://github.com/custom-cards/decluttering-card) | Shared templates for heating cards and pop-ups |
+| [NumberBox Card](https://github.com/junkfix/numberbox-card) | Numeric settings with − / + buttons |
+| [hui-element](https://github.com/thomasloven/lovelace-hui-element) | Embedding cards in conditional rows and expandable sections |
+| [Multiple Entity Row](https://github.com/benct/lovelace-multiple-entity-row) | Several values displayed on one row |
+| [Template Entity Row](https://github.com/thomasloven/lovelace-template-entity-row) | Calculated information rows |
+| [Scheduler Card](https://github.com/nielsfaber/scheduler-card) | Viewing and editing schedules |
+| [ApexCharts Card](https://github.com/RomRider/apexcharts-card) | 24-hour and 6-hour diagnostic charts |
+| [Mushroom](https://github.com/piitaya/lovelace-mushroom) | Presence cards and home-page summaries |
+| [card-mod](https://github.com/thomasloven/lovelace-card-mod) | Styling, borders, spacing and alignment |
+
+Also add the **community integrations** for the functions you use:
+
+| Project | Purpose |
+| --- | --- |
+| [Scheduler Component](https://github.com/nielsfaber/scheduler-component) | Scheduling engine, separate from Scheduler Card |
+| [Browser Mod](https://github.com/thomasloven/hass-browser_mod) | Pop-ups and `custom:popup-card`; no separate “Popup Card” extension |
+| [My EcoWatt by RTE](https://github.com/kamaradclimber/rte-ecowatt) | Real EcoWatt signal and calendar; configure the RTE API credentials requested by the integration |
+
+After installing them from Marketplace, configure these integrations in **Settings → Devices & services** according to their documentation. Browser Mod also requires reloading browser/app clients.
+
+The following functions use **built-in HA integrations or features**, configured as needed: [Workday](https://www.home-assistant.io/integrations/workday/) for working days/public holidays, [Mobile App](https://www.home-assistant.io/integrations/mobile_app/) and [Companion](https://companion.home-assistant.io/docs/notifications/notifications-basic/) for notifications, [OpenWeatherMap](https://www.home-assistant.io/integrations/openweathermap/) and [Météo-France](https://www.home-assistant.io/integrations/meteo_france/) for weather sources. Template, Integral, Utility Meter and history are also built in. Tempo uses the supplied REST/template sensors; Linky information and other personal dashboard widgets need their own data sources.
+
+Visual dependencies serve the dashboard; they are not required for TPI calculation alone. If a function or widget is removed, its dependency can also be removed after deleting all references to it. The supplied expandable sections do not require Bubble Card or fold-entity-row.
+
+Installing a dashboard card does not create the sensors, helpers or automations it displays. Reload the browser after installing resources; also follow any integration restart instructions. If Lovelace resources are managed in YAML, add the resources indicated by Marketplace to that configuration.
+
+Blueprints from this repository are imported separately: they are not Marketplace cards. SQLite Web and the experimental MELL-006 Zigbee-monitoring component are not required.
+
+## Organisation and installation
+
+The [blueprints](blueprint/) separate the TPI thermostat, weekday/weekend mode control, Boost, Tempo, Auto Absence and EcoWatt. The [config](config/) folder contains configuration exports; choose the export supplied with v1.50 rather than an older dated snapshot.
+
+The setpoint chain is **Mode control → Tempo → EcoWatt → Auto Absence → final setpoint → TPI → heating command**, with the Boost and frost-protection/humidity exceptions described above.
+
+Helpers remain organised by type (`input_boolean`, `input_number`, `input_select`, `input_datetime`, `input_text`, etc.). The `template`, `sensor`, `automation`, `script` and `utility_meter` folders hold calculations, actions and counters. Shared macros are in `custom_templates/`.
+
+1. **Back up** the configuration and export the existing dashboard.
+2. **Install dependencies** for the functions you retain, then configure integrations and devices.
+3. **Merge configuration files**, adapting entity IDs for rooms, sensors, relays/thermostats, contacts, occupants and mobile notification services. Do not blindly replace `configuration.yaml` or personal automations.
+4. **Respect existing includes**: lists (`template`, `sensor`, automations, notifications, etc.) use `!include_dir_merge_list`; dictionaries of helpers, scripts and meters use `!include_dir_merge_named`. YAML anchors remain local to their file. Do not leave an old `.yaml` copy in an included folder, as it would load duplicate definitions.
+5. **Import blueprints** and connect their instances to each room. In HA, their files reside under `/config/blueprints/automation/`, even though the repository's source folder is named `blueprint/`. Copy `.jinja` macros to `/config/custom_templates/` and preserve the intended relationships between helpers.
+6. **Check the configuration**, then reload the relevant domains or restart HA when the changes require it. Check created entities and logs before heating tests.
+7. **Install the full dashboard**, keeping `decluttering_templates` at the root, alongside `views`. A reusable card reference alone is not sufficient without its templates. Also adapt view paths and Browser Mod pop-ups.
+8. **Validate one room**, then extend to the others: Off mode, normal heating, Boost and its end, openings, frost protection/humidity, Tempo/EcoWatt, notifications and consumption estimates.
+
+Common blocks, room registries and templates avoid large-scale duplication. To add a room, enter its entities in the relevant files and card variables while retaining useful exceptions: a sensor shared with another room, several heaters, a shared opening or RF equipment without state feedback.
+
+In the Melleray example, 14 rooms have cards; 12 heating circuits are connected to the automations. **Boîtes and Couloir étage remain prepared for a later connection**. SdB Fond refers to the SdB heating circuit; it must not be counted as an additional radiator. These examples are not a room list to reproduce unchanged.
+
+The [installation workbook](HA%20Chauffage%20Install.xlsx) and [illustrations](Images/) remain useful for understanding the original organisation. The workbook documents an earlier state and is not a comprehensive v1.50 guide. See the [changelog](CHANGELOG.md) for recent developments.
+
+## Limitations and planned developments
+
+- Consumption estimates do not replace an electricity meter; an X2D RF command state is not confirmation that the radiator received it.
+- Relay command confirmation through state feedback, with alerts and support for devices without acknowledgement, remains to be developed.
+- Humidity data freshness is checked within HA; the retained version does not add a direct Zigbee-monitoring component.
+- Validation on one device and phone does not guarantee identical behaviour on all models and mobile versions.
+- Planned work includes gradual preheating before returning from holidays, staggering heaters in the same room (`over_switch`), local load shedding based on household power and additional heating-anomaly monitoring.
+
+## Original work and related project
+
+This project builds on **Argonaute's “Home Assistant – Gestion de bout en bout du chauffage”**, presented on the [HACF forum](https://forum.hacf.fr/t/gestion-de-bout-en-bout-du-chauffage/4897).
+
+Also worth exploring: **[Versatile Thermostat](https://www.versatile-thermostat.org/fr/)** by jmcollin78, for electric radiators, thermostatic radiator valves and air conditioning. It is a related project, not a dependency of this configuration.
