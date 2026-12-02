@@ -2,10 +2,19 @@ blueprint:
   name: Chauffage by C. - Pilotage Semaine et WE/fériés
   description: "
     
-    version Chauff : v1.08 - 2025-12-20
-    
+    version Chauff : v1.11 - 2026-11-25
+
     auteur : Ciscoo45
-    
+
+    Changelog :
+
+    Option Hors-gel humidité : capteur de consigne facultatif, repli sur temperature_hg.
+    Réévaluation toutes les 30 minutes ; réglages et défauts pris en compte immédiatement.
+    La température minimale est réglable de 6° à 18°C par pièce.
+    Le pilotage humidité est optionnel, avec plafond thermique par pièce de 8° à 20°C.
+    Auto-Tempo peut réduire ce plafond, sans abaisser le minimum Hors-gel.
+    Lorsque cette option est active, le calcul reste actif au seuil atteint.
+     
     
     ___
     
@@ -260,14 +269,61 @@ blueprint:
   
     temperature_hg:
       name: ❄️ Température pour le mode Hors-gel (pièce)
-      description: "Défaut 8°C (ne se modifie uniquement qu'ici)"
+      description: "Repli 8°C si aucun helper de température minimale n'est raccordé."
       default: 8.0
       selector:
         number:
-          min: 1.0
-          max: 14.0
+          min: 6.0
+          max: 18.0
           step: 0.5
           
+    entity_temperature_hg:
+      name: ❄️ Température minimale Hors-gel réglable (option)
+      description: >-
+        Choisir input_number.radiateur_PIECE_temperature_hors_gel.
+        Laisser vide pour utiliser le paramètre de repli ci-dessus.
+      default: []
+      selector:
+        entity:
+          filter:
+            - domain: input_number
+
+    entity_pilotage_humidite:
+      name: 💧 Option Pilotage selon humidité (pièce)
+      description: >-
+        Choisir input_boolean.radiateur_PIECE_pilotage_humidite.
+        Si absent, indisponible ou désactivé, seule la température minimale s'applique.
+      default: []
+      selector:
+        entity:
+          filter:
+            - domain: input_boolean
+
+    entity_temperature_max_humidite:
+      name: 🌡️ Ne pas dépasser (pièce)
+      description: >-
+        Choisir input_number.radiateur_PIECE_temperature_max_humidite (8 à 20°C).
+        Ce plafond borne la consigne uniquement lorsque le pilotage humidité est activé.
+      default: []
+      selector:
+        entity:
+          filter:
+            - domain: input_number
+
+    entity_consigne_humidite:
+      name: 💧 Consigne Hors-gel calculée selon l'humidité (option)
+      description: >-
+        Choisir sensor.radiateur_PIECE_consigne_humidite.
+        Laisser vide pour conserver le Hors-gel thermique seul.
+        Ce capteur doit limiter lui-même sa température maximale.
+        La consigne de base reste la seule sortie de Pilotage.
+      default: []
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: temperature
+
     entity_consigne:
       name: 🎯 Radiateur (pièce) Consigne
       description: "Température de Consigne de base (input_number > chauffage_input_number.yaml)
@@ -309,26 +365,158 @@ blueprint:
 
 
 
-# Récupération des paramètres
+# Récupération des paramètres (IDs/constantes uniquement)
 variables:
   temperature_hg: !input temperature_hg
+  entity_temperature_hg: !input entity_temperature_hg
+  entity_pilotage_humidite: !input entity_pilotage_humidite
+  entity_temperature_max_humidite: !input entity_temperature_max_humidite
+  entity_consigne_humidite: !input entity_consigne_humidite
+  entity_consigne: !input entity_consigne
+  entity_mode: !input entity_mode
 
-
-
-# Evènement déclencheur : le changement de Mode de chauffe (via carte Lovelace)
 trigger:
   - platform: state
     entity_id: !input entity_mode
+    to:
+    id: mode
 
+  # Ne PAS déclencher sur chaque changement numérique de la demande humidité :
+  # elle est échantillonnée à :00 et :30 pour laisser agir le chauffage.
+  # Les réglages utilisateur et défauts contournent ce délai.
+  - platform: state
+    entity_id: !input entity_consigne_humidite
+    attribute: humidite_max
+    to:
+    id: reglage
 
+  - platform: state
+    entity_id: !input entity_consigne_humidite
+    attribute: temperature_min
+    to:
+    id: reglage
 
-# Conditions
-condition: []
+  - platform: state
+    entity_id: !input entity_consigne_humidite
+    attribute: temperature_max
+    to:
+    id: reglage
 
+  - platform: state
+    entity_id: !input entity_consigne_humidite
+    attribute: calcul_valide
+    to:
+    id: validite
 
+  - platform: state
+    entity_id: !input entity_temperature_hg
+    to:
+    id: reglage
+
+  - platform: state
+    entity_id: !input entity_pilotage_humidite
+    to:
+    id: reglage
+
+  - platform: state
+    entity_id: !input entity_temperature_max_humidite
+    to:
+    id: reglage
+
+  # Répare notamment une consigne écrite après restauration personnalisée Boost.
+  - platform: state
+    entity_id: !input entity_consigne
+    to:
+    id: consigne_base
+
+  - platform: time_pattern
+    minutes: "/30"
+    id: reevaluation
+
+  - platform: homeassistant
+    event: start
+    id: demarrage
+
+  - platform: event
+    event_type: automation_reloaded
+    id: rechargement
+
+condition:
+  - condition: template
+    value_template: >-
+      {{ states(entity_mode) in ['Arret', 'Hors-gel', 'Presence', 'Absence', 'Manuel'] }}
+  - condition: template
+    value_template: >-
+      {% set origine = trigger.id if trigger is defined else 'manuel' %}
+      {{ origine in ['mode', 'manuel'] or is_state(entity_mode, 'Hors-gel') }}
 
 # Actions déclenchées par le Blueprint
 action:
+  # Les templates dérivés ont le temps d'intégrer le nouveau réglage.
+  - choose:
+      - conditions: "{{ trigger is defined and trigger.id == 'reglage' }}"
+        sequence:
+          - delay:
+              seconds: 1
+  # Lire les états au traitement : une exécution peut attendre dans la file.
+  - variables:
+      minimum_hg: >-
+        {% set entite = entity_temperature_hg if entity_temperature_hg is string else '' %}
+        {% set valeur = states(entite) if entite else 'unknown' %}
+        {{ valeur | float if is_number(valeur) and 6 <= valeur | float <= 18
+           else [18, [6, temperature_hg | float(8)] | max] | min }}
+      humidite_active: >-
+        {{ entity_pilotage_humidite is string
+           and is_state(entity_pilotage_humidite, 'on') }}
+      consigne_hg: >-
+        {% set option = entity_consigne_humidite is string
+             and entity_consigne_humidite | length > 0 %}
+        {% set valeur = states(entity_consigne_humidite) if option else 'unknown' %}
+        {% set limite = state_attr(entity_consigne, 'max') | float(24) %}
+        {% set cap_entite = entity_temperature_max_humidite
+             if entity_temperature_max_humidite is string else '' %}
+        {% set cap_etat = states(cap_entite) if cap_entite else 'unknown' %}
+        {% set cap_valide = is_number(cap_etat) and 8 <= cap_etat | float <= 20 %}
+        {% set cap_calcule = state_attr(entity_consigne_humidite, 'temperature_max') if option else none %}
+        {% if not humidite_active %}
+          {% set candidate = minimum_hg | float %}
+        {% elif not cap_valide %}
+          {# Plafond inconnu : repli conservateur, sans dépasser son minimum possible. #}
+          {% set candidate = [minimum_hg | float, 8] | min %}
+        {% else %}
+          {% set demande = [minimum_hg | float, valeur | float(8)] | max
+               if is_number(valeur) else minimum_hg | float %}
+          {# Le plafond Tempo fourni par le calcul peut descendre à 6°C, mais
+             jamais sous le minimum choisi. La borne brute reste une protection
+             pendant la synchronisation des réglages / capteurs dérivés. #}
+          {% set cap_effectif = [cap_etat | float, [minimum_hg | float, cap_calcule | float] | max] | min
+               if is_number(cap_calcule) and 6 <= cap_calcule | float <= 20 else cap_etat | float %}
+          {% set candidate = [demande, cap_effectif] | min %}
+        {% endif %}
+        {{ [candidate, limite] | min }}
+
+  # Les mises à jour de mesure/base ne touchent ni le TPI ni le Scheduler.
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger is defined and trigger.id in
+                 ['reglage', 'validite', 'consigne_base', 'reevaluation'] }}
+        sequence:
+          - condition: state
+            entity_id: !input entity_mode
+            state: Hors-gel
+          - condition: template
+            value_template: >-
+              {{ not is_number(states(entity_consigne))
+                 or (states(entity_consigne) | float(0) - consigne_hg | float(8)) | abs > 0.01 }}
+          - service: input_number.set_value
+            target:
+              entity_id: !input entity_consigne
+            data:
+              value: "{{ consigne_hg }}"
+          - stop: Consigne Hors-gel actualisée
+
   - choose:
   
       # ----- Mode Arret
@@ -366,7 +554,7 @@ action:
               entity_id: !input entity_thermostat_tpi
           - service: input_number.set_value
             data:
-              value: '{{temperature_hg}}'
+              value: '{{ consigne_hg }}'
             target:
               entity_id: !input entity_consigne
           - service: switch.turn_off
@@ -420,18 +608,8 @@ action:
         target:
           entity_id: !input entity_thermostat_tpi
 
-          
-mode: single
-
-
-
-
-
-
-
-
-
-
-
-
+# La file conserve les changements de mode reçus pendant le délai Arrêt.
+# Les conditions/actions relisent toujours le mode courant.
+mode: queued
+max: 10
 
