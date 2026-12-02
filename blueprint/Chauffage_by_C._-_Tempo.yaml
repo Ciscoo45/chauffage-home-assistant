@@ -2,7 +2,7 @@ blueprint:
   name: Chauffage by C. - EDF Tempo
   description: |
 
-    version Tempo : v1.34 - 2026-01-01
+    version Tempo : v1.35 - 2026-11-08
     
     auteur : Ciscoo45
     
@@ -314,9 +314,11 @@ trigger:
   - platform: state
     entity_id: !input boost_actif
 
-  # IMPORTANT : il faut déclencher aussi quand le mode change (Arret/Hors-gel)
-  # - platform: state
-  #   entity_id: !input mode_actuel
+  # Recalculer même si le passage en Hors-gel conserve la même consigne de base.
+  # Sinon une ancienne réduction Tempo peut rester appliquée sous les 8°C.
+  - platform: state
+    entity_id: !input mode_actuel
+    to: null
 
   - platform: homeassistant
     event: start
