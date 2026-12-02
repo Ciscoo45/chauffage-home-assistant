@@ -1,8 +1,8 @@
-# MELL-014 — EcoWatt v1.3
+# MELL-014 — EcoWatt v1.31
 blueprint:
   name: Chauffage by C. - EcoWatt RTE
   domain: automation
-  description: 'EcoWatt v1.3 — 2026-11-29
+  description: 'EcoWatt v1.31 — 2026-11-29
 
     Blueprint de gestion des signaux Orange et Rouge envoyé par EcoWatt RTE lorsque le réseau électrique est tendu.
     
