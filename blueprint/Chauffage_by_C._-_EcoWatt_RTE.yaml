@@ -5,6 +5,8 @@ blueprint:
   description: 'EcoWatt v1.31 — 2026-11-29
 
     Blueprint de gestion des signaux Orange et Rouge envoyé par EcoWatt RTE lorsque le réseau électrique est tendu.
+
+    Infos :
     
     Étape entre Tempo et Absence Auto. Ne commande aucun relais et ne modifie aucun mode.
 
