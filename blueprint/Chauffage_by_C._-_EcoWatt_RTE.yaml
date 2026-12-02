@@ -1,0 +1,207 @@
+# MELL-014 — EcoWatt v1.3
+blueprint:
+  name: Chauffage by C. - EcoWatt RTE
+  domain: automation
+  description: 'EcoWatt v1.3 — 2026-11-29
+
+    Blueprint de gestion des signaux Orange et Rouge envoyé par EcoWatt RTE lorsque le réseau électrique est tendu.
+    
+    Étape entre Tempo et Absence Auto. Ne commande aucun relais et ne modifie aucun mode.
+
+    Orange 1°C/60min et Rouge 2°C/120min : valeurs initialisées une fois, modifiables par pièce.
+
+    La montée Orange→Rouge réouvre la durée Rouge complète ; Rouge→Orange conserve l''échéance Orange.
+
+    Un Vert/Normal valide clôt l''épisode. Ni minuit, ni indisponibilité, ni reboot, ni OFF/ON ne le réinitialisent.
+
+    Le temps continue pendant les indisponibilités/désactivations. Boost prioritaire : aucune réduction EcoWatt
+    pendant le Boost. Une échéance déjà engagée continue ; la fin du Boost ne la renouvelle pas. Plancher Hors-gel
+    protégé.
+
+    Tests manuels isolés des échéances Auto ; mémoire E1 migrée automatiquement vers E2.
+
+    Prérequis : custom_templates/chauffage_ecowatt.jinja, registre explicite ecowatt_raccordements et helpers.
+
+
+    Hors-gel avec humidité : réduction du plafond thermique, sans double soustraction sur la demande.
+
+    '
+  input:
+    source:
+      name: Consigne après Tempo (entrée)
+      selector:
+        entity:
+          domain: input_number
+    sortie:
+      name: Consigne après EcoWatt (sortie)
+      selector:
+        entity:
+          domain: input_number
+    mode:
+      name: Mode de chauffage
+      selector:
+        entity:
+          domain: input_select
+    boost:
+      name: Boost actif
+      selector:
+        entity:
+          domain: input_boolean
+    minimum:
+      name: Température minimale Hors-gel
+      selector:
+        entity:
+          domain: input_number
+    signal:
+      name: Signal EcoWatt normalisé
+      selector:
+        entity:
+          domain: sensor
+    signal_reel:
+      name: Signal RTE réel (suivi des échéances Auto pendant les tests)
+      default: sensor.ecowatt_signal_courant
+      selector:
+        entity:
+          domain: sensor
+    global:
+      name: Correction EcoWatt globale
+      selector:
+        entity:
+          domain: input_boolean
+    local:
+      name: Correction EcoWatt de la pièce
+      selector:
+        entity:
+          domain: input_boolean
+    reduction_orange:
+      name: Réduction Orange
+      selector:
+        entity:
+          domain: input_number
+    reduction_rouge:
+      name: Réduction Rouge
+      selector:
+        entity:
+          domain: input_number
+    limite_orange:
+      name: Limiter la durée Orange
+      selector:
+        entity:
+          domain: input_boolean
+    limite_rouge:
+      name: Limiter la durée Rouge
+      selector:
+        entity:
+          domain: input_boolean
+    duree_orange:
+      name: Durée Orange en minutes
+      selector:
+        entity:
+          domain: input_number
+    duree_rouge:
+      name: Durée Rouge en minutes
+      selector:
+        entity:
+          domain: input_number
+    memoire:
+      name: Mémoire persistante EcoWatt
+      selector:
+        entity:
+          domain: input_text
+    piece:
+      name: Identifiant de la pièce pour les helpers humidité
+      description: 'Exemple : voitures, sdb_etg. Valeur explicite des 12 instances Melleray.'
+      default: ''
+      selector:
+        text: {}
+variables:
+  cfg:
+    source: !input 'source'
+    sortie: !input 'sortie'
+    mode: !input 'mode'
+    boost: !input 'boost'
+    minimum: !input 'minimum'
+    signal: !input 'signal'
+    signal_reel: !input 'signal_reel'
+    global: !input 'global'
+    local: !input 'local'
+    reduction_orange: !input 'reduction_orange'
+    reduction_rouge: !input 'reduction_rouge'
+    limite_orange: !input 'limite_orange'
+    limite_rouge: !input 'limite_rouge'
+    duree_orange: !input 'duree_orange'
+    duree_rouge: !input 'duree_rouge'
+    memoire: !input 'memoire'
+    piece: !input 'piece'
+trigger:
+- platform: state
+  entity_id:
+  - !input 'source'
+  - !input 'mode'
+  - !input 'boost'
+  - !input 'minimum'
+  - !input 'signal'
+  - !input 'signal_reel'
+  - !input 'global'
+  - !input 'local'
+  - !input 'reduction_orange'
+  - !input 'reduction_rouge'
+  - !input 'limite_orange'
+  - !input 'limite_rouge'
+  - !input 'duree_orange'
+  - !input 'duree_rouge'
+  - input_boolean.ecowatt_chauffage_initialise
+- platform: state
+  entity_id: !input 'memoire'
+  from: unavailable
+- platform: state
+  entity_id: !input 'memoire'
+  from: unknown
+- platform: time_pattern
+  seconds: /30
+- platform: homeassistant
+  event: start
+- platform: event
+  event_type: automation_reloaded
+condition: []
+action:
+- condition: template
+  value_template: '{{ states(cfg.memoire) not in [''unknown'', ''unavailable''] and states(cfg.sortie) not in [''unknown'',
+    ''unavailable''] }}'
+- variables:
+    calcul: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg)
+      }}'
+    ancienne_memoire: '{% set raw = states(cfg.memoire) %}{{ (raw[3:] if raw[:3] in [''E1:'', ''E2:''] else ''{}'')
+      | from_json({}) }}'
+    sortie_a_changer: '{{ not is_number(states(cfg.sortie)) or (states(cfg.sortie) | float(0) - calcul.sortie) |
+      abs >= 0.01 }}'
+- if:
+  - condition: template
+    value_template: '{{ sortie_a_changer }}'
+  then:
+  - action: input_number.set_value
+    target:
+      entity_id: !input 'sortie'
+    data:
+      value: '{{ calcul.sortie }}'
+- if:
+  - condition: template
+    value_template: '{{ ancienne_memoire != calcul.memoire }}'
+  then:
+  - action: input_text.set_value
+    target:
+      entity_id: !input 'memoire'
+    data:
+      value: '{{ ''E2:'' ~ (calcul.memoire | to_json) }}'
+- if:
+  - condition: template
+    value_template: '{{ sortie_a_changer or ancienne_memoire != calcul.memoire or trigger is not defined or trigger.platform
+      in [''homeassistant'', ''event''] }}'
+  then:
+  - event: ecowatt_consigne_actualisee
+    event_data:
+      consigne_tempo: !input 'source'
+      consigne_ecowatt: !input 'sortie'
+mode: queued
+max: 10
+max_exceeded: silent
