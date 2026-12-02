@@ -1,0 +1,49 @@
+################################################################################
+### MELL-011 — NOTIFICATIONS ECOWATT / ACTIVATIONS
+### input_boolean: !include_dir_merge_named input_boolean/
+################################################################################
+# Aucun initial sur les préférences : choix restaurés après redémarrage.
+# Le master est OFF à sa première création. Le bootstrap initialise une fois
+# les profils ON, Orange/Rouge ON, Vert OFF ; il ne touche jamais au master.
+ecowatt_notifications_actives:
+  name: Notifications EcoWatt RTE
+  icon: mdi:bell-outline
+ecowatt_notifications_reglages_affiches:
+  name: Paramétrage notifications EcoWatt affiché
+  icon: mdi:chevron-down
+  initial: false
+ecowatt_notifications_reglages_initialises:
+  name: EcoWatt — réglages personnels initialisés
+  icon: mdi:cog-check-outline
+
+# Michel
+ecowatt_notifications_michel_actives: &activation_personnelle
+  name: EcoWatt — notifications Michel
+  icon: mdi:account-bell-outline
+ecowatt_notifications_michel_vert: &choix_couleur
+  name: EcoWatt — Michel signal Vert
+  icon: mdi:leaf
+ecowatt_notifications_michel_orange:
+  <<: *choix_couleur
+  name: EcoWatt — Michel signal Orange
+  icon: mdi:alert-outline
+ecowatt_notifications_michel_rouge:
+  <<: *choix_couleur
+  name: EcoWatt — Michel signal Rouge
+  icon: mdi:alert
+
+# François = person.ciscoo dans le registre commun
+ecowatt_notifications_ciscoo_actives:
+  <<: *activation_personnelle
+  name: EcoWatt — notifications François
+ecowatt_notifications_ciscoo_vert:
+  <<: *choix_couleur
+  name: EcoWatt — François signal Vert
+ecowatt_notifications_ciscoo_orange:
+  <<: *choix_couleur
+  name: EcoWatt — François signal Orange
+  icon: mdi:alert-outline
+ecowatt_notifications_ciscoo_rouge:
+  <<: *choix_couleur
+  name: EcoWatt — François signal Rouge
+  icon: mdi:alert

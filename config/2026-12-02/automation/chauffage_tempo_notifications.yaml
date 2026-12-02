@@ -1,0 +1,200 @@
+################################################################################
+### MELL-008 — NOTIFICATIONS DE LA COULEUR TEMPO DU LENDEMAIN
+### automation: !include_dir_merge_list automation/
+################################################################################
+# Source : le REST sensor.tempo_demain ; cadence de lecture réglée séparément à 30 min.
+# Garde dateJour identique à MELL-004 : jamais réutiliser l'annonce d'hier.
+# Notifications ordinaires, non persistantes, aux téléphones ET tablettes des
+# groupes personnels déclarés dans chauffage_notifications_configuration.
+# "Tous" = téléphones et tablettes du seul groupe personnel concerné, même si
+# cette personne est absente ; jamais notify.notify ni les autres personnes.
+#
+# Ajout d'une personne : registre/groupe notify, helpers personnels et mémoire,
+# entrée _personnes ci-dessous puis déclencheurs. Activer son interrupteur après ajout.
+# Le rattrapage toutes les 30 minutes couvre aussi une entrée sans déclencheur dédié.
+# Appareils présents = tous les appareils de cette personne quand elle est home.
+# Migration MELL-005 : une seule copie des anciens choix vers chaque personne ;
+# master et mémoires conservés. Aucun envoi avant la fin de cette initialisation.
+#
+# Déduplication persistante par personne/date/couleur. La mémoire n'est écrite
+# qu'après succès du service notify. Ce n'est pas un accusé de réception appareil.
+# Une panne pendant un envoi groupé peut n'atteindre qu'une partie des appareils :
+# la reprise réutilise le même tag, sans garantie absolue d'absence de doublons.
+# Un arrêt HA entre notify et l'écriture mémoire a la même limite.
+- id: tempo_notifications_couleur_lendemain
+  alias: "Tempo — notification couleur du lendemain"
+  description: "Annonce datée et réglages indépendants par personne, mémoire conservée. MELL-008."
+  mode: queued
+  max: 20
+  max_exceeded: warning
+  trigger:
+    # Sans to/from : suivre aussi dateJour si la couleur reste identique.
+    - platform: state
+      entity_id: sensor.tempo_demain
+      id: annonce
+    - platform: state
+      entity_id:
+        - input_boolean.tempo_notifications_actives
+        - input_select.tempo_notifications_couleurs
+        - input_select.tempo_notifications_destinataires
+        - input_boolean.tempo_notifications_reglages_initialises
+        - input_boolean.tempo_notifications_michel_actives
+        - input_boolean.tempo_notifications_ciscoo_actives
+        - input_select.tempo_notifications_michel_couleurs
+        - input_select.tempo_notifications_michel_destinataires
+        - input_select.tempo_notifications_ciscoo_couleurs
+        - input_select.tempo_notifications_ciscoo_destinataires
+        - sensor.chauffage_notifications_configuration
+        - group.mell_utilisateurs
+      id: reglage
+    - platform: state
+      entity_id:
+        - person.michel
+        - person.ciscoo
+      to: home
+      id: presence
+    - platform: homeassistant
+      event: start
+      id: demarrage
+    - platform: time_pattern
+      minutes: "/30"
+      id: rattrapage
+  action:
+    - variables:
+        # Partie par personne ; tous les calculs et les envois restent communs.
+        _personnes:
+          person.michel:
+            actif: input_boolean.tempo_notifications_michel_actives
+            couleurs: input_select.tempo_notifications_michel_couleurs
+            destinataires: input_select.tempo_notifications_michel_destinataires
+            memoire: input_text.tempo_notifications_michel
+          person.ciscoo:
+            actif: input_boolean.tempo_notifications_ciscoo_actives
+            couleurs: input_select.tempo_notifications_ciscoo_couleurs
+            destinataires: input_select.tempo_notifications_ciscoo_destinataires
+            memoire: input_text.tempo_notifications_ciscoo
+        _date: "{{ (now().date() + timedelta(days=1)).isoformat() }}"
+        _couleur: "{{ states('sensor.tempo_demain') }}"
+        _registre: "{{ state_attr('sensor.chauffage_notifications_configuration', 'destinataires') | default([], true) }}"
+        _groupe: "{{ state_attr('sensor.chauffage_notifications_configuration', 'utilisateurs') | default('group.mell_utilisateurs', true) }}"
+    # Préserver le choix global MELL-005 lors de la première installation seulement.
+    # La marque de fin est écrite APRÈS les services ; un échec bloque les envois.
+    - if: "{{ is_state('input_boolean.tempo_notifications_reglages_initialises', 'off') }}"
+      then:
+        - variables:
+            _migration_couleurs: "{{ states('input_select.tempo_notifications_couleurs') }}"
+            _migration_destinataires: "{{ states('input_select.tempo_notifications_destinataires') }}"
+        - condition: template
+          value_template: >-
+            {% set pret = namespace(valeur=true) %}
+            {% for personne, reglage in _personnes.items() %}
+              {% if states(reglage.actif) not in ['on', 'off']
+                or states(reglage.couleurs) not in ['Toutes les couleurs', 'Les jours Blanc et Rouge', 'Uniquement les jours Rouge']
+                or states(reglage.destinataires) not in ['Appareils présents', 'Tous les appareils'] %}
+                {% set pret.valeur = false %}
+              {% endif %}
+            {% endfor %}
+            {{ pret.valeur
+              and _migration_couleurs in ['Toutes les couleurs', 'Les jours Blanc et Rouge', 'Uniquement les jours Rouge']
+              and _migration_destinataires in ['Appareils des personnes présentes', 'Tous les appareils'] }}
+        - repeat:
+            for_each: "{{ _personnes | list }}"
+            sequence:
+              - service: input_select.select_option
+                target:
+                  entity_id: "{{ _personnes[repeat.item].couleurs }}"
+                data:
+                  option: "{{ _migration_couleurs }}"
+              - service: input_select.select_option
+                target:
+                  entity_id: "{{ _personnes[repeat.item].destinataires }}"
+                data:
+                  option: "{{ 'Appareils présents' if _migration_destinataires == 'Appareils des personnes présentes' else 'Tous les appareils' }}"
+              - service: input_boolean.turn_on
+                target:
+                  entity_id: "{{ _personnes[repeat.item].actif }}"
+        - service: input_boolean.turn_on
+          target:
+            entity_id: input_boolean.tempo_notifications_reglages_initialises
+    - condition: template
+      value_template: >-
+        {{ is_state('input_boolean.tempo_notifications_actives', 'on')
+          and is_state('input_boolean.tempo_notifications_reglages_initialises', 'on')
+          and state_attr('sensor.tempo_demain', 'dateJour') == _date
+          and _couleur in ['Bleu', 'Blanc', 'Rouge']
+          and _registre is iterable and _registre is not string and _registre is not mapping }}
+    - repeat:
+        for_each: "{{ _personnes | list }}"
+        sequence:
+          - variables:
+              _personne: "{{ repeat.item }}"
+              _reglage: "{{ _personnes[_personne] }}"
+              _memoire: "{{ _reglage.memoire }}"
+              # Décoder directement states() : une variable intermédiaire pourrait
+              # déjà convertir le JSON en dictionnaire natif avant from_json.
+              _memo: "{{ states(_memoire) | from_json({}) }}"
+              _couleurs_faites: >-
+                {{ _memo.couleurs | select('in', ['Bleu', 'Blanc', 'Rouge']) | unique | list
+                  if _memo is mapping and _memo.date | default('') == _date
+                    and _memo.couleurs is defined and _memo.couleurs is iterable
+                    and _memo.couleurs is not string and _memo.couleurs is not mapping
+                  else [] }}
+              _choix_couleurs: "{{ states(_reglage.couleurs) }}"
+              _choix_destinataires: "{{ states(_reglage.destinataires) }}"
+              _presents_uniquement: "{{ _choix_destinataires == 'Appareils présents' }}"
+              _retour_envoi: {envoye: false}
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ is_state('input_boolean.tempo_notifications_actives', 'on')
+                    and is_state('input_boolean.tempo_notifications_reglages_initialises', 'on')
+                    and is_state(_reglage.actif, 'on')
+                    and states(_reglage.couleurs) == _choix_couleurs
+                    and states(_reglage.destinataires) == _choix_destinataires
+                    and _date == (now().date() + timedelta(days=1)).isoformat()
+                    and state_attr('sensor.tempo_demain', 'dateJour') == _date
+                    and states('sensor.tempo_demain') == _couleur
+                    and (_choix_couleurs == 'Toutes les couleurs'
+                      or (_choix_couleurs == 'Les jours Blanc et Rouge' and _couleur in ['Blanc', 'Rouge'])
+                      or (_choix_couleurs == 'Uniquement les jours Rouge' and _couleur == 'Rouge'))
+                    and _choix_destinataires in ['Appareils présents', 'Tous les appareils']
+                    and (not _presents_uniquement or is_state(_personne, 'home'))
+                    and _personne in (expand(state_attr(_groupe, 'entity_id') | default([], true))
+                      | selectattr('entity_id', 'match', '^person[.]')
+                      | map(attribute='entity_id') | list)
+                    and _registre | selectattr('personne', 'eq', _personne) | list | count == 1
+                    and states[_memoire] is not none and not is_state(_memoire, 'unavailable')
+                    and _couleur not in _couleurs_faites }}
+            then:
+              - variables:
+                  # TTL en secondes, calculé à chaque envoi (minuit Europe/Paris
+                  # si c'est le fuseau configuré dans HA, y compris changement DST).
+                  _validite: >-
+                    {{ [[(as_timestamp(today_at('00:00') + timedelta(days=1))
+                          - as_timestamp(now())) | int(0), 0] | max, 3600] | min }}
+                  _date_lisible: >-
+                    {% set jour = now().date() + timedelta(days=1) %}
+                    {{ ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][jour.weekday()]
+                       ~ ' ' ~ jour.strftime('%d/%m/%Y') }}
+              - service: script.chauffage_notification_mobile
+                continue_on_error: true
+                response_variable: _retour_envoi
+                data:
+                  personne: "{{ _personne }}"
+                  title: "{{ 'Tempo — jour ' ~ _couleur }}"
+                  message: "{{ 'Tempo : ' ~ _date_lisible ~ ' sera un jour ' ~ _couleur ~ '.' }}"
+                  reference: "{{ 'melleray|tempo|' ~ _date ~ '|' ~ _couleur ~ '|' ~ _personne }}"
+                  presents_uniquement: "{{ _presents_uniquement }}"
+                  validite_secondes: "{{ _validite }}"
+                  retour_statut: true
+                  options:
+                    persistent: false
+                    sticky: false
+                    alert_once: true
+              - if: "{{ _retour_envoi is mapping and _retour_envoi.envoye | default(false) | bool }}"
+                then:
+                  - service: input_text.set_value
+                    target:
+                      entity_id: "{{ _memoire }}"
+                    data:
+                      value: "{{ dict(date=_date, couleurs=(_couleurs_faites + [_couleur]) | unique | list) | to_json }}"

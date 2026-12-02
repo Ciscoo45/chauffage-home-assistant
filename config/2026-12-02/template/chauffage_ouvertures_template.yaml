@@ -1,0 +1,251 @@
+####################################################################################################
+# OUVERTURES ET CHAUFFAGE — CONFIGURATION COMMUNE, PUIS PIÈCES ET CONTACTS
+# À placer dans /config/template/ (template: !include_dir_merge_list template/).
+# Cette configuration observe le TPI existant ; elle ne commande aucun radiateur.
+# Les ancres de ce fichier restent locales à ce fichier.
+####################################################################################################
+
+- variables:
+    # Réglages communs. Le seuil correspond à la temporisation du blueprint TPI.
+    delai_secondes: &delai_ouverture 60
+    interrupteur_global: binary_sensor.fenetre_virtuelle
+    modes_actifs: [Presence, Absence, Manuel, Hors-gel]
+
+    # Pièces : les relais de ces quatre pièces sont inversés (on = arrêt).
+    # Pour un climate : entity_id: climate.xxx, attribut_arret: preset_mode,
+    #                   etat_arret: Stop (ou le preset d'arrêt réellement utilisé).
+    pieces:
+      atelier: &piece_atelier
+        cle: atelier
+        nom: Atelier
+        mode: &mode_atelier input_select.radiateur_atelier_mode
+        etat_ouverture: input_text.radiateur_atelier_etat_ouverture
+        puissance: input_number.radiateur_atelier_puissance
+        tpi: automation.chauffage_by_c_thermostat_tpi_atelier
+        radiateurs:
+          - entity_id: switch.radiateur_inv_atelier
+            etat_arret: 'on'
+
+      garconniere: &piece_garconniere
+        cle: garconniere
+        nom: Garçonnière
+        mode: &mode_garconniere input_select.radiateur_garconniere_mode
+        etat_ouverture: input_text.radiateur_garconniere_etat_ouverture
+        puissance: input_number.radiateur_garconniere_puissance
+        tpi: automation.chauffage_by_c_thermostat_tpi_garconniere
+        radiateurs:
+          - entity_id: switch.radiateur_inv_garconniere
+            etat_arret: 'on'
+
+      telmo: &piece_telmo
+        cle: telmo
+        nom: Telmo
+        mode: &mode_telmo input_select.radiateur_telmo_mode
+        etat_ouverture: input_text.radiateur_telmo_etat_ouverture
+        puissance: input_number.radiateur_telmo_puissance
+        tpi: automation.chauffage_by_c_thermostat_tpi_telmo
+        radiateurs:
+          - entity_id: switch.radiateur_inv_telmo
+            etat_arret: 'on'
+
+      sdb_etg: &piece_sdb_etg
+        cle: sdb_etg
+        nom: SdB Etg
+        mode: &mode_sdb_etg input_select.radiateur_sdb_etg_mode
+        etat_ouverture: input_text.radiateur_sdb_etg_etat_ouverture
+        puissance: input_number.radiateur_sdb_etg_puissance
+        tpi: automation.chauffage_by_c_thermostat_tpi_sdb_etg
+        radiateurs:
+          - entity_id: switch.radiateur_inv_sdb_etg
+            etat_arret: 'on'
+
+    # Une entrée par contact physique. La porte Atelier protège deux chauffages.
+    # Types reconnus pour les couleurs du dashboard : porte ou fenetre.
+    ouvertures:
+      - cle: atelier_porte
+        nom: Atelier porte
+        piece_affichee: Atelier
+        type: porte
+        capteur: &contact_atelier binary_sensor.magnet_atelier_porte_ouverture
+        pieces: [*piece_atelier, *piece_garconniere]
+        verrou: input_boolean.chauffage_ouverture_atelier_porte_notifiee
+        notification_tag: input_text.chauffage_ouverture_atelier_porte_notification_tag
+        # Nettoyage ponctuel des notifications de la première version.
+        migrations:
+          - verrou: input_boolean.chauffage_ouverture_atelier_porte_atelier_notifiee
+            tag: chauffage_ouverture_atelier_porte_atelier
+          - verrou: input_boolean.chauffage_ouverture_atelier_porte_garconniere_notifiee
+            tag: chauffage_ouverture_atelier_porte_garconniere
+      - cle: telmo_porte
+        nom: Telmo porte
+        piece_affichee: Telmo
+        type: porte
+        capteur: &contact_telmo binary_sensor.magnet_telmo_porte_ouverture
+        pieces: [*piece_telmo]
+        verrou: input_boolean.chauffage_ouverture_telmo_porte_notifiee
+        notification_tag: input_text.chauffage_ouverture_telmo_porte_notification_tag
+        migrations:
+          - verrou: input_boolean.chauffage_ouverture_telmo_porte_telmo_notifiee
+            tag: chauffage_ouverture_telmo_porte_telmo
+      - cle: sdb_etg_porte
+        nom: SdB Etg porte
+        piece_affichee: SdB Etg
+        type: porte
+        capteur: &contact_sdb_etg binary_sensor.magnet_sdb_etg_porte_ouverture
+        pieces: [*piece_sdb_etg]
+        verrou: input_boolean.chauffage_ouverture_sdb_etg_porte_notifiee
+        notification_tag: input_text.chauffage_ouverture_sdb_etg_porte_notification_tag
+        migrations:
+          - verrou: input_boolean.chauffage_ouverture_sdb_etg_porte_sdb_etg_notifiee
+            tag: chauffage_ouverture_sdb_etg_porte_sdb_etg
+
+  triggers:
+    # Le registre peut devenir disponible après ce template au démarrage.
+    - trigger: state
+      entity_id: sensor.chauffage_notifications_configuration
+    # Apparition/disparition immédiate à la réception de l'état du contact/mode.
+    - trigger: state
+      entity_id:
+        - *contact_atelier
+        - *contact_telmo
+        - *contact_sdb_etg
+        - *mode_atelier
+        - *mode_garconniere
+        - *mode_telmo
+        - *mode_sdb_etg
+      to: null
+    # Passage au rouge à 60 s, sans attendre la prochaine minute de l'horloge.
+    - trigger: state
+      entity_id: [*contact_atelier, *contact_telmo, *contact_sdb_etg]
+      to: 'on'
+      for:
+        seconds: *delai_ouverture
+    - trigger: homeassistant
+      event: start
+    # Rattrapage et durée affichée, toutes les 10 s. Aucun sondage du matériel.
+    - trigger: time_pattern
+      seconds: '/10'
+
+  actions:
+    - variables:
+        ouvertes_actives: >-
+          {% set resultat = namespace(cles=[]) %}
+          {% for ouverture in ouvertures %}
+            {% set chauffage = namespace(actif=false) %}
+            {% for piece in ouverture.pieces %}
+              {% if states(piece.mode) in modes_actifs %}
+                {% set chauffage.actif = true %}
+              {% endif %}
+            {% endfor %}
+            {% if is_state(ouverture.capteur, 'on') and chauffage.actif %}
+              {% set resultat.cles = resultat.cles + [ouverture.cle] %}
+            {% endif %}
+          {% endfor %}
+          {{ resultat.cles }}
+
+    # Un seul calcul de libellé, partagé par les trois badges. Les contacts
+    # fermés/inactifs ont un libellé vide, donc aucun compteur d'affichage actif.
+    - variables:
+        libelles: >-
+          {% set resultat = namespace(valeurs={}) %}
+          {% for ouverture in ouvertures %}
+            {% set texte = '' %}
+            {% if ouverture.cle in ouvertes_actives %}
+              {% set secondes = [0, (as_timestamp(now())
+                - as_timestamp(states[ouverture.capteur].last_changed)) | int(0)] | max %}
+              {% if secondes >= 86400 %}
+                {% set duree = '%d j %02d h' | format(secondes // 86400, (secondes % 86400) // 3600) %}
+              {% elif secondes >= 3600 %}
+                {% set duree = '%d h %02d min' | format(secondes // 3600, (secondes % 3600) // 60) %}
+              {% elif secondes >= 60 %}
+                {% set duree = '%d min %d s' | format(secondes // 60, secondes % 60) %}
+              {% else %}
+                {% set duree = '%d s' | format(secondes) %}
+              {% endif %}
+              {% set type_ouverture = 'Fenêtre' if ouverture.type == 'fenetre' else 'Porte' %}
+              {% set texte = type_ouverture ~ ' - ' ~ duree %}
+            {% endif %}
+            {% set resultat.valeurs = dict(resultat.valeurs, **{ouverture.cle: texte}) %}
+          {% endfor %}
+          {{ resultat.valeurs }}
+    - variables:
+        ouvertes_prolongees: >-
+          {% set resultat = namespace(cles=[]) %}
+          {% for ouverture in ouvertures if ouverture.cle in ouvertes_actives %}
+            {% set contact = states[ouverture.capteur] %}
+            {% if contact is not none and contact.state == 'on'
+                  and (as_timestamp(now()) - as_timestamp(contact.last_changed)) >= delai_secondes %}
+              {% set resultat.cles = resultat.cles + [ouverture.cle] %}
+            {% endif %}
+          {% endfor %}
+          {{ resultat.cles }}
+
+  sensor:
+    - name: Chauffage ouvertures
+      unique_id: chauffage_ouvertures
+      default_entity_id: sensor.chauffage_ouvertures
+      icon: mdi:door-open
+      state: '{{ ouvertes_actives | count }}'
+      attributes:
+        configuration: '{{ ouvertures }}'
+        actives: '{{ ouvertes_actives }}'
+        prolongees: '{{ ouvertes_prolongees }}'
+        # Instantanés pour réarmer aussi après une fermeture/réouverture rapide
+        # pendant qu'une notification précédente est encore en cours d'envoi.
+        fermees: >-
+          {% set resultat = namespace(cles=[]) %}
+          {% for ouverture in ouvertures if is_state(ouverture.capteur, 'off') %}
+            {% set resultat.cles = resultat.cles + [ouverture.cle] %}
+          {% endfor %}
+          {{ resultat.cles }}
+        modes_arret: >-
+          {% set resultat = namespace(cles=[]) %}
+          {% for piece in pieces.values() if states(piece.mode) in ['Arret', 'Arrêt'] %}
+            {% set resultat.cles = resultat.cles + [piece.cle] %}
+          {% endfor %}
+          {{ resultat.cles }}
+        delai_secondes: '{{ delai_secondes }}'
+        # Lecture dynamique : un registre chargé plus tard au démarrage doit
+        # actualiser ce miroir et déclencher la migration une fois disponible.
+        utilisateurs: >-
+          {{ state_attr('sensor.chauffage_notifications_configuration', 'utilisateurs')
+             | default('group.mell_utilisateurs', true) }}
+        notifications_destinataires: >-
+          {{ state_attr('sensor.chauffage_notifications_configuration', 'destinataires')
+             | default([], true) }}
+        interrupteur_global: '{{ interrupteur_global }}'
+        modes_actifs: '{{ modes_actifs }}'
+
+  # Capteurs d'affichage uniquement : aucun effet sur la commande des radiateurs.
+  binary_sensor:
+    - <<: &bulle_ouverture
+        icon: mdi:door-open
+      name: Chauffage ouverture Atelier porte visible
+      unique_id: chauffage_ouverture_atelier_porte_visible
+      default_entity_id: binary_sensor.chauffage_ouverture_atelier_porte_visible
+      state: "{{ 'atelier_porte' in ouvertes_actives }}"
+      attributes:
+        cle: atelier_porte
+        capteur: *contact_atelier
+        type: "{{ (ouvertures | selectattr('cle', 'equalto', 'atelier_porte') | first).type }}"
+        libelle: "{{ libelles['atelier_porte'] }}"
+    - <<: *bulle_ouverture
+      name: Chauffage ouverture Telmo porte visible
+      unique_id: chauffage_ouverture_telmo_porte_visible
+      default_entity_id: binary_sensor.chauffage_ouverture_telmo_porte_visible
+      state: "{{ 'telmo_porte' in ouvertes_actives }}"
+      attributes:
+        cle: telmo_porte
+        capteur: *contact_telmo
+        type: "{{ (ouvertures | selectattr('cle', 'equalto', 'telmo_porte') | first).type }}"
+        libelle: "{{ libelles['telmo_porte'] }}"
+    - <<: *bulle_ouverture
+      name: Chauffage ouverture SdB Etg porte visible
+      unique_id: chauffage_ouverture_sdb_etg_porte_visible
+      default_entity_id: binary_sensor.chauffage_ouverture_sdb_etg_porte_visible
+      state: "{{ 'sdb_etg_porte' in ouvertes_actives }}"
+      attributes:
+        cle: sdb_etg_porte
+        capteur: *contact_sdb_etg
+        type: "{{ (ouvertures | selectattr('cle', 'equalto', 'sdb_etg_porte') | first).type }}"
+        libelle: "{{ libelles['sdb_etg_porte'] }}"

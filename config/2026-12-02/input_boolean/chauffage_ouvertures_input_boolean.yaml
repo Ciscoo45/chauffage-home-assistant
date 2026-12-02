@@ -1,0 +1,37 @@
+####################################################################################################
+# OUVERTURES — MÉMOIRE DES NOTIFICATIONS
+# À placer dans /config/input_boolean/ (!include_dir_merge_named input_boolean/).
+# Pas de « initial » : la mémoire survit aux redémarrages de Home Assistant.
+# V2 : un verrou par contact physique, même s'il protège plusieurs chauffages.
+# Les quatre anciens verrous restent pour nettoyer une fois les anciens tags.
+####################################################################################################
+
+chauffage_ouverture_atelier_porte_notifiee:
+  <<: &memoire_notification
+    icon: mdi:bell-check-outline
+  name: Atelier porte - notification persistante traitée
+
+chauffage_ouverture_telmo_porte_notifiee:
+  <<: *memoire_notification
+  name: Telmo porte - notification persistante traitée
+
+chauffage_ouverture_sdb_etg_porte_notifiee:
+  <<: *memoire_notification
+  name: SdB Etg porte - notification persistante traitée
+
+# Compatibilité V1 : laissés à off après nettoyage automatique des anciens tags.
+chauffage_ouverture_atelier_porte_atelier_notifiee:
+  <<: *memoire_notification
+  name: Atelier porte - notification chauffage Atelier traitée
+
+chauffage_ouverture_atelier_porte_garconniere_notifiee:
+  <<: *memoire_notification
+  name: Atelier porte - notification chauffage Garçonnière traitée
+
+chauffage_ouverture_telmo_porte_telmo_notifiee:
+  <<: *memoire_notification
+  name: Telmo porte - notification chauffage traitée
+
+chauffage_ouverture_sdb_etg_porte_sdb_etg_notifiee:
+  <<: *memoire_notification
+  name: SdB Etg porte - notification chauffage traitée

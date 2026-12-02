@@ -1,0 +1,6 @@
+# MELL-013 — aucun envoi de test réactivé après un redémarrage.
+# input_boolean: !include_dir_merge_named input_boolean/
+ecowatt_test_notifications:
+  name: Inclure les notifications dans le test
+  icon: mdi:bell-check-outline
+  initial: false

@@ -1,0 +1,11 @@
+# MELL-013 — mémoires de test indépendantes des épisodes RTE réels.
+# input_text: !include_dir_merge_named input_text/
+ecowatt_notifications_episode_test: &memoire_test
+  name: EcoWatt — épisode de notification de test
+  max: 255
+ecowatt_notifications_michel_test:
+  <<: *memoire_test
+  name: EcoWatt — dernier test notifié à Michel
+ecowatt_notifications_ciscoo_test:
+  <<: *memoire_test
+  name: EcoWatt — dernier test notifié à François

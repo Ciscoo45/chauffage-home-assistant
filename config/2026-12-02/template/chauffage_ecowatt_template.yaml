@@ -1,0 +1,1157 @@
+# MELL-014 — EcoWatt v1.3 ; plafonds humidité et diagnostics explicites.
+- sensor:
+  - name: EcoWatt raccordements
+    default_entity_id: sensor.ecowatt_raccordements
+    unique_id: ecowatt_raccordements
+    state: MELL-014
+    icon: mdi:vector-link
+    attributes:
+      pieces: '{{ {"input_number.radiateur_chambre_sssol_consigne_calculee": {"source": "input_number.radiateur_chambre_sssol_consigne_calculee",
+        "sortie": "input_number.radiateur_chambre_sssol_consigne_ecowatt", "mode": "input_select.radiateur_chambre_sssol_mode",
+        "boost": "input_boolean.boost_chambre_sssol", "minimum": "input_number.radiateur_chambre_sssol_temperature_hors_gel",
+        "signal": "sensor.ecowatt_signal_chauffage", "signal_reel": "sensor.ecowatt_signal_courant", "global": "input_boolean.ecowatt_global_actif",
+        "local": "input_boolean.radiateur_chambre_sssol_ecowatt_actif", "reduction_orange": "input_number.radiateur_chambre_sssol_reduction_ecowatt_orange",
+        "reduction_rouge": "input_number.radiateur_chambre_sssol_reduction_ecowatt_rouge", "limite_orange": "input_boolean.radiateur_chambre_sssol_ecowatt_limite_orange",
+        "limite_rouge": "input_boolean.radiateur_chambre_sssol_ecowatt_limite_rouge", "duree_orange": "input_number.radiateur_chambre_sssol_ecowatt_duree_orange",
+        "duree_rouge": "input_number.radiateur_chambre_sssol_ecowatt_duree_rouge", "memoire": "input_text.radiateur_chambre_sssol_ecowatt_memoire",
+        "piece": "chambre_sssol"}, "input_number.radiateur_bureau_consigne_calculee": {"source": "input_number.radiateur_bureau_consigne_calculee",
+        "sortie": "input_number.radiateur_bureau_consigne_ecowatt", "mode": "input_select.radiateur_bureau_mode",
+        "boost": "input_boolean.boost_bureau", "minimum": "input_number.radiateur_bureau_temperature_hors_gel",
+        "signal": "sensor.ecowatt_signal_chauffage", "signal_reel": "sensor.ecowatt_signal_courant", "global": "input_boolean.ecowatt_global_actif",
+        "local": "input_boolean.radiateur_bureau_ecowatt_actif", "reduction_orange": "input_number.radiateur_bureau_reduction_ecowatt_orange",
+        "reduction_rouge": "input_number.radiateur_bureau_reduction_ecowatt_rouge", "limite_orange": "input_boolean.radiateur_bureau_ecowatt_limite_orange",
+        "limite_rouge": "input_boolean.radiateur_bureau_ecowatt_limite_rouge", "duree_orange": "input_number.radiateur_bureau_ecowatt_duree_orange",
+        "duree_rouge": "input_number.radiateur_bureau_ecowatt_duree_rouge", "memoire": "input_text.radiateur_bureau_ecowatt_memoire",
+        "piece": "bureau"}, "input_number.radiateur_cuisine_consigne_calculee": {"source": "input_number.radiateur_cuisine_consigne_calculee",
+        "sortie": "input_number.radiateur_cuisine_consigne_ecowatt", "mode": "input_select.radiateur_cuisine_mode",
+        "boost": "input_boolean.boost_cuisine", "minimum": "input_number.radiateur_cuisine_temperature_hors_gel",
+        "signal": "sensor.ecowatt_signal_chauffage", "signal_reel": "sensor.ecowatt_signal_courant", "global": "input_boolean.ecowatt_global_actif",
+        "local": "input_boolean.radiateur_cuisine_ecowatt_actif", "reduction_orange": "input_number.radiateur_cuisine_reduction_ecowatt_orange",
+        "reduction_rouge": "input_number.radiateur_cuisine_reduction_ecowatt_rouge", "limite_orange": "input_boolean.radiateur_cuisine_ecowatt_limite_orange",
+        "limite_rouge": "input_boolean.radiateur_cuisine_ecowatt_limite_rouge", "duree_orange": "input_number.radiateur_cuisine_ecowatt_duree_orange",
+        "duree_rouge": "input_number.radiateur_cuisine_ecowatt_duree_rouge", "memoire": "input_text.radiateur_cuisine_ecowatt_memoire",
+        "piece": "cuisine"}, "input_number.radiateur_salon_consigne_calculee": {"source": "input_number.radiateur_salon_consigne_calculee",
+        "sortie": "input_number.radiateur_salon_consigne_ecowatt", "mode": "input_select.radiateur_salon_mode",
+        "boost": "input_boolean.boost_salon", "minimum": "input_number.radiateur_salon_temperature_hors_gel", "signal":
+        "sensor.ecowatt_signal_chauffage", "signal_reel": "sensor.ecowatt_signal_courant", "global": "input_boolean.ecowatt_global_actif",
+        "local": "input_boolean.radiateur_salon_ecowatt_actif", "reduction_orange": "input_number.radiateur_salon_reduction_ecowatt_orange",
+        "reduction_rouge": "input_number.radiateur_salon_reduction_ecowatt_rouge", "limite_orange": "input_boolean.radiateur_salon_ecowatt_limite_orange",
+        "limite_rouge": "input_boolean.radiateur_salon_ecowatt_limite_rouge", "duree_orange": "input_number.radiateur_salon_ecowatt_duree_orange",
+        "duree_rouge": "input_number.radiateur_salon_ecowatt_duree_rouge", "memoire": "input_text.radiateur_salon_ecowatt_memoire",
+        "piece": "salon"}, "input_number.radiateur_sdb_consigne_calculee": {"source": "input_number.radiateur_sdb_consigne_calculee",
+        "sortie": "input_number.radiateur_sdb_consigne_ecowatt", "mode": "input_select.radiateur_sdb_mode", "boost":
+        "input_boolean.boost_sdb", "minimum": "input_number.radiateur_sdb_temperature_hors_gel", "signal": "sensor.ecowatt_signal_chauffage",
+        "signal_reel": "sensor.ecowatt_signal_courant", "global": "input_boolean.ecowatt_global_actif", "local":
+        "input_boolean.radiateur_sdb_ecowatt_actif", "reduction_orange": "input_number.radiateur_sdb_reduction_ecowatt_orange",
+        "reduction_rouge": "input_number.radiateur_sdb_reduction_ecowatt_rouge", "limite_orange": "input_boolean.radiateur_sdb_ecowatt_limite_orange",
+        "limite_rouge": "input_boolean.radiateur_sdb_ecowatt_limite_rouge", "duree_orange": "input_number.radiateur_sdb_ecowatt_duree_orange",
+        "duree_rouge": "input_number.radiateur_sdb_ecowatt_duree_rouge", "memoire": "input_text.radiateur_sdb_ecowatt_memoire",
+        "piece": "sdb"}, "input_number.radiateur_michel_consigne_calculee": {"source": "input_number.radiateur_michel_consigne_calculee",
+        "sortie": "input_number.radiateur_michel_consigne_ecowatt", "mode": "input_select.radiateur_michel_mode",
+        "boost": "input_boolean.boost_michel", "minimum": "input_number.radiateur_michel_temperature_hors_gel",
+        "signal": "sensor.ecowatt_signal_chauffage", "signal_reel": "sensor.ecowatt_signal_courant", "global": "input_boolean.ecowatt_global_actif",
+        "local": "input_boolean.radiateur_michel_ecowatt_actif", "reduction_orange": "input_number.radiateur_michel_reduction_ecowatt_orange",
+        "reduction_rouge": "input_number.radiateur_michel_reduction_ecowatt_rouge", "limite_orange": "input_boolean.radiateur_michel_ecowatt_limite_orange",
+        "limite_rouge": "input_boolean.radiateur_michel_ecowatt_limite_rouge", "duree_orange": "input_number.radiateur_michel_ecowatt_duree_orange",
+        "duree_rouge": "input_number.radiateur_michel_ecowatt_duree_rouge", "memoire": "input_text.radiateur_michel_ecowatt_memoire",
+        "piece": "michel"}, "input_number.radiateur_voitures_consigne_calculee": {"source": "input_number.radiateur_voitures_consigne_calculee",
+        "sortie": "input_number.radiateur_voitures_consigne_ecowatt", "mode": "input_select.radiateur_voitures_mode",
+        "boost": "input_boolean.boost_voitures", "minimum": "input_number.radiateur_voitures_temperature_hors_gel",
+        "signal": "sensor.ecowatt_signal_chauffage", "signal_reel": "sensor.ecowatt_signal_courant", "global": "input_boolean.ecowatt_global_actif",
+        "local": "input_boolean.radiateur_voitures_ecowatt_actif", "reduction_orange": "input_number.radiateur_voitures_reduction_ecowatt_orange",
+        "reduction_rouge": "input_number.radiateur_voitures_reduction_ecowatt_rouge", "limite_orange": "input_boolean.radiateur_voitures_ecowatt_limite_orange",
+        "limite_rouge": "input_boolean.radiateur_voitures_ecowatt_limite_rouge", "duree_orange": "input_number.radiateur_voitures_ecowatt_duree_orange",
+        "duree_rouge": "input_number.radiateur_voitures_ecowatt_duree_rouge", "memoire": "input_text.radiateur_voitures_ecowatt_memoire",
+        "piece": "voitures"}, "input_number.radiateur_couloir_consigne_calculee": {"source": "input_number.radiateur_couloir_consigne_calculee",
+        "sortie": "input_number.radiateur_couloir_consigne_ecowatt", "mode": "input_select.radiateur_couloir_mode",
+        "boost": "input_boolean.boost_couloir", "minimum": "input_number.radiateur_couloir_temperature_hors_gel",
+        "signal": "sensor.ecowatt_signal_chauffage", "signal_reel": "sensor.ecowatt_signal_courant", "global": "input_boolean.ecowatt_global_actif",
+        "local": "input_boolean.radiateur_couloir_ecowatt_actif", "reduction_orange": "input_number.radiateur_couloir_reduction_ecowatt_orange",
+        "reduction_rouge": "input_number.radiateur_couloir_reduction_ecowatt_rouge", "limite_orange": "input_boolean.radiateur_couloir_ecowatt_limite_orange",
+        "limite_rouge": "input_boolean.radiateur_couloir_ecowatt_limite_rouge", "duree_orange": "input_number.radiateur_couloir_ecowatt_duree_orange",
+        "duree_rouge": "input_number.radiateur_couloir_ecowatt_duree_rouge", "memoire": "input_text.radiateur_couloir_ecowatt_memoire",
+        "piece": "couloir"}, "input_number.radiateur_atelier_consigne_calculee": {"source": "input_number.radiateur_atelier_consigne_calculee",
+        "sortie": "input_number.radiateur_atelier_consigne_ecowatt", "mode": "input_select.radiateur_atelier_mode",
+        "boost": "input_boolean.boost_atelier", "minimum": "input_number.radiateur_atelier_temperature_hors_gel",
+        "signal": "sensor.ecowatt_signal_chauffage", "signal_reel": "sensor.ecowatt_signal_courant", "global": "input_boolean.ecowatt_global_actif",
+        "local": "input_boolean.radiateur_atelier_ecowatt_actif", "reduction_orange": "input_number.radiateur_atelier_reduction_ecowatt_orange",
+        "reduction_rouge": "input_number.radiateur_atelier_reduction_ecowatt_rouge", "limite_orange": "input_boolean.radiateur_atelier_ecowatt_limite_orange",
+        "limite_rouge": "input_boolean.radiateur_atelier_ecowatt_limite_rouge", "duree_orange": "input_number.radiateur_atelier_ecowatt_duree_orange",
+        "duree_rouge": "input_number.radiateur_atelier_ecowatt_duree_rouge", "memoire": "input_text.radiateur_atelier_ecowatt_memoire",
+        "piece": "atelier"}, "input_number.radiateur_garconniere_consigne_calculee": {"source": "input_number.radiateur_garconniere_consigne_calculee",
+        "sortie": "input_number.radiateur_garconniere_consigne_ecowatt", "mode": "input_select.radiateur_garconniere_mode",
+        "boost": "input_boolean.boost_garconniere", "minimum": "input_number.radiateur_garconniere_temperature_hors_gel",
+        "signal": "sensor.ecowatt_signal_chauffage", "signal_reel": "sensor.ecowatt_signal_courant", "global": "input_boolean.ecowatt_global_actif",
+        "local": "input_boolean.radiateur_garconniere_ecowatt_actif", "reduction_orange": "input_number.radiateur_garconniere_reduction_ecowatt_orange",
+        "reduction_rouge": "input_number.radiateur_garconniere_reduction_ecowatt_rouge", "limite_orange": "input_boolean.radiateur_garconniere_ecowatt_limite_orange",
+        "limite_rouge": "input_boolean.radiateur_garconniere_ecowatt_limite_rouge", "duree_orange": "input_number.radiateur_garconniere_ecowatt_duree_orange",
+        "duree_rouge": "input_number.radiateur_garconniere_ecowatt_duree_rouge", "memoire": "input_text.radiateur_garconniere_ecowatt_memoire",
+        "piece": "garconniere"}, "input_number.radiateur_telmo_consigne_calculee": {"source": "input_number.radiateur_telmo_consigne_calculee",
+        "sortie": "input_number.radiateur_telmo_consigne_ecowatt", "mode": "input_select.radiateur_telmo_mode",
+        "boost": "input_boolean.boost_telmo", "minimum": "input_number.radiateur_telmo_temperature_hors_gel", "signal":
+        "sensor.ecowatt_signal_chauffage", "signal_reel": "sensor.ecowatt_signal_courant", "global": "input_boolean.ecowatt_global_actif",
+        "local": "input_boolean.radiateur_telmo_ecowatt_actif", "reduction_orange": "input_number.radiateur_telmo_reduction_ecowatt_orange",
+        "reduction_rouge": "input_number.radiateur_telmo_reduction_ecowatt_rouge", "limite_orange": "input_boolean.radiateur_telmo_ecowatt_limite_orange",
+        "limite_rouge": "input_boolean.radiateur_telmo_ecowatt_limite_rouge", "duree_orange": "input_number.radiateur_telmo_ecowatt_duree_orange",
+        "duree_rouge": "input_number.radiateur_telmo_ecowatt_duree_rouge", "memoire": "input_text.radiateur_telmo_ecowatt_memoire",
+        "piece": "telmo"}, "input_number.radiateur_sdb_etg_consigne_calculee": {"source": "input_number.radiateur_sdb_etg_consigne_calculee",
+        "sortie": "input_number.radiateur_sdb_etg_consigne_ecowatt", "mode": "input_select.radiateur_sdb_etg_mode",
+        "boost": "input_boolean.boost_sdb_etg", "minimum": "input_number.radiateur_sdb_etg_temperature_hors_gel",
+        "signal": "sensor.ecowatt_signal_chauffage", "signal_reel": "sensor.ecowatt_signal_courant", "global": "input_boolean.ecowatt_global_actif",
+        "local": "input_boolean.radiateur_sdb_etg_ecowatt_actif", "reduction_orange": "input_number.radiateur_sdb_etg_reduction_ecowatt_orange",
+        "reduction_rouge": "input_number.radiateur_sdb_etg_reduction_ecowatt_rouge", "limite_orange": "input_boolean.radiateur_sdb_etg_ecowatt_limite_orange",
+        "limite_rouge": "input_boolean.radiateur_sdb_etg_ecowatt_limite_rouge", "duree_orange": "input_number.radiateur_sdb_etg_ecowatt_duree_orange",
+        "duree_rouge": "input_number.radiateur_sdb_etg_ecowatt_duree_rouge", "memoire": "input_text.radiateur_sdb_etg_ecowatt_memoire",
+        "piece": "sdb_etg"}} }}'
+- variables:
+    cfg:
+      source: input_number.radiateur_chambre_sssol_consigne_calculee
+      sortie: input_number.radiateur_chambre_sssol_consigne_ecowatt
+      mode: input_select.radiateur_chambre_sssol_mode
+      boost: input_boolean.boost_chambre_sssol
+      minimum: input_number.radiateur_chambre_sssol_temperature_hors_gel
+      signal: sensor.ecowatt_signal_chauffage
+      signal_reel: sensor.ecowatt_signal_courant
+      global: input_boolean.ecowatt_global_actif
+      local: input_boolean.radiateur_chambre_sssol_ecowatt_actif
+      reduction_orange: input_number.radiateur_chambre_sssol_reduction_ecowatt_orange
+      reduction_rouge: input_number.radiateur_chambre_sssol_reduction_ecowatt_rouge
+      limite_orange: input_boolean.radiateur_chambre_sssol_ecowatt_limite_orange
+      limite_rouge: input_boolean.radiateur_chambre_sssol_ecowatt_limite_rouge
+      duree_orange: input_number.radiateur_chambre_sssol_ecowatt_duree_orange
+      duree_rouge: input_number.radiateur_chambre_sssol_ecowatt_duree_rouge
+      memoire: input_text.radiateur_chambre_sssol_ecowatt_memoire
+      piece: chambre_sssol
+  sensor:
+  - name: EcoWatt Chambre Ss-Sol consignes
+    default_entity_id: sensor.ecowatt_chambre_sssol_consignes
+    unique_id: ecowatt_chambre_sssol_consignes
+    icon: mdi:thermometer-minus
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ (''%.1f'' | format(r.source)) ~ '' → '' ~ (''%.1f'' | format(r.sortie)) ~ '' °C'' }}'
+    attributes:
+      apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      apres_ecowatt: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.sortie }}'
+      reduction_demandee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction }}'
+      reduction_appliquee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction_appliquee }}'
+      actif: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.actif }}'
+      etat: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.etat }}'
+      raccorde: '{{ true }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+  - name: EcoWatt Chambre Ss-Sol état
+    default_entity_id: sensor.ecowatt_chambre_sssol_etat
+    unique_id: ecowatt_chambre_sssol_etat
+    icon: mdi:transmission-tower
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ r.etat }}'
+    attributes:
+      signal: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal }}'
+      signal_valide: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal_valide }}'
+      debut: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.debut }}'
+      restant_secondes: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.restant_secondes }}'
+      duree_limitee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.limite }}'
+      duree_ecoulee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.expire }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+- variables:
+    cfg:
+      source: input_number.radiateur_bureau_consigne_calculee
+      sortie: input_number.radiateur_bureau_consigne_ecowatt
+      mode: input_select.radiateur_bureau_mode
+      boost: input_boolean.boost_bureau
+      minimum: input_number.radiateur_bureau_temperature_hors_gel
+      signal: sensor.ecowatt_signal_chauffage
+      signal_reel: sensor.ecowatt_signal_courant
+      global: input_boolean.ecowatt_global_actif
+      local: input_boolean.radiateur_bureau_ecowatt_actif
+      reduction_orange: input_number.radiateur_bureau_reduction_ecowatt_orange
+      reduction_rouge: input_number.radiateur_bureau_reduction_ecowatt_rouge
+      limite_orange: input_boolean.radiateur_bureau_ecowatt_limite_orange
+      limite_rouge: input_boolean.radiateur_bureau_ecowatt_limite_rouge
+      duree_orange: input_number.radiateur_bureau_ecowatt_duree_orange
+      duree_rouge: input_number.radiateur_bureau_ecowatt_duree_rouge
+      memoire: input_text.radiateur_bureau_ecowatt_memoire
+      piece: bureau
+  sensor:
+  - name: EcoWatt Bureau consignes
+    default_entity_id: sensor.ecowatt_bureau_consignes
+    unique_id: ecowatt_bureau_consignes
+    icon: mdi:thermometer-minus
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ (''%.1f'' | format(r.source)) ~ '' → '' ~ (''%.1f'' | format(r.sortie)) ~ '' °C'' }}'
+    attributes:
+      apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      apres_ecowatt: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.sortie }}'
+      reduction_demandee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction }}'
+      reduction_appliquee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction_appliquee }}'
+      actif: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.actif }}'
+      etat: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.etat }}'
+      raccorde: '{{ true }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+  - name: EcoWatt Bureau état
+    default_entity_id: sensor.ecowatt_bureau_etat
+    unique_id: ecowatt_bureau_etat
+    icon: mdi:transmission-tower
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ r.etat }}'
+    attributes:
+      signal: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal }}'
+      signal_valide: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal_valide }}'
+      debut: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.debut }}'
+      restant_secondes: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.restant_secondes }}'
+      duree_limitee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.limite }}'
+      duree_ecoulee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.expire }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+- variables:
+    cfg:
+      source: input_number.radiateur_cuisine_consigne_calculee
+      sortie: input_number.radiateur_cuisine_consigne_ecowatt
+      mode: input_select.radiateur_cuisine_mode
+      boost: input_boolean.boost_cuisine
+      minimum: input_number.radiateur_cuisine_temperature_hors_gel
+      signal: sensor.ecowatt_signal_chauffage
+      signal_reel: sensor.ecowatt_signal_courant
+      global: input_boolean.ecowatt_global_actif
+      local: input_boolean.radiateur_cuisine_ecowatt_actif
+      reduction_orange: input_number.radiateur_cuisine_reduction_ecowatt_orange
+      reduction_rouge: input_number.radiateur_cuisine_reduction_ecowatt_rouge
+      limite_orange: input_boolean.radiateur_cuisine_ecowatt_limite_orange
+      limite_rouge: input_boolean.radiateur_cuisine_ecowatt_limite_rouge
+      duree_orange: input_number.radiateur_cuisine_ecowatt_duree_orange
+      duree_rouge: input_number.radiateur_cuisine_ecowatt_duree_rouge
+      memoire: input_text.radiateur_cuisine_ecowatt_memoire
+      piece: cuisine
+  sensor:
+  - name: EcoWatt Cuisine consignes
+    default_entity_id: sensor.ecowatt_cuisine_consignes
+    unique_id: ecowatt_cuisine_consignes
+    icon: mdi:thermometer-minus
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ (''%.1f'' | format(r.source)) ~ '' → '' ~ (''%.1f'' | format(r.sortie)) ~ '' °C'' }}'
+    attributes:
+      apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      apres_ecowatt: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.sortie }}'
+      reduction_demandee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction }}'
+      reduction_appliquee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction_appliquee }}'
+      actif: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.actif }}'
+      etat: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.etat }}'
+      raccorde: '{{ true }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+  - name: EcoWatt Cuisine état
+    default_entity_id: sensor.ecowatt_cuisine_etat
+    unique_id: ecowatt_cuisine_etat
+    icon: mdi:transmission-tower
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ r.etat }}'
+    attributes:
+      signal: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal }}'
+      signal_valide: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal_valide }}'
+      debut: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.debut }}'
+      restant_secondes: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.restant_secondes }}'
+      duree_limitee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.limite }}'
+      duree_ecoulee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.expire }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+- variables:
+    cfg:
+      source: input_number.radiateur_salon_consigne_calculee
+      sortie: input_number.radiateur_salon_consigne_ecowatt
+      mode: input_select.radiateur_salon_mode
+      boost: input_boolean.boost_salon
+      minimum: input_number.radiateur_salon_temperature_hors_gel
+      signal: sensor.ecowatt_signal_chauffage
+      signal_reel: sensor.ecowatt_signal_courant
+      global: input_boolean.ecowatt_global_actif
+      local: input_boolean.radiateur_salon_ecowatt_actif
+      reduction_orange: input_number.radiateur_salon_reduction_ecowatt_orange
+      reduction_rouge: input_number.radiateur_salon_reduction_ecowatt_rouge
+      limite_orange: input_boolean.radiateur_salon_ecowatt_limite_orange
+      limite_rouge: input_boolean.radiateur_salon_ecowatt_limite_rouge
+      duree_orange: input_number.radiateur_salon_ecowatt_duree_orange
+      duree_rouge: input_number.radiateur_salon_ecowatt_duree_rouge
+      memoire: input_text.radiateur_salon_ecowatt_memoire
+      piece: salon
+  sensor:
+  - name: EcoWatt Salon consignes
+    default_entity_id: sensor.ecowatt_salon_consignes
+    unique_id: ecowatt_salon_consignes
+    icon: mdi:thermometer-minus
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ (''%.1f'' | format(r.source)) ~ '' → '' ~ (''%.1f'' | format(r.sortie)) ~ '' °C'' }}'
+    attributes:
+      apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      apres_ecowatt: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.sortie }}'
+      reduction_demandee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction }}'
+      reduction_appliquee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction_appliquee }}'
+      actif: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.actif }}'
+      etat: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.etat }}'
+      raccorde: '{{ true }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+  - name: EcoWatt Salon état
+    default_entity_id: sensor.ecowatt_salon_etat
+    unique_id: ecowatt_salon_etat
+    icon: mdi:transmission-tower
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ r.etat }}'
+    attributes:
+      signal: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal }}'
+      signal_valide: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal_valide }}'
+      debut: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.debut }}'
+      restant_secondes: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.restant_secondes }}'
+      duree_limitee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.limite }}'
+      duree_ecoulee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.expire }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+- variables:
+    cfg:
+      source: input_number.radiateur_sdb_consigne_calculee
+      sortie: input_number.radiateur_sdb_consigne_ecowatt
+      mode: input_select.radiateur_sdb_mode
+      boost: input_boolean.boost_sdb
+      minimum: input_number.radiateur_sdb_temperature_hors_gel
+      signal: sensor.ecowatt_signal_chauffage
+      signal_reel: sensor.ecowatt_signal_courant
+      global: input_boolean.ecowatt_global_actif
+      local: input_boolean.radiateur_sdb_ecowatt_actif
+      reduction_orange: input_number.radiateur_sdb_reduction_ecowatt_orange
+      reduction_rouge: input_number.radiateur_sdb_reduction_ecowatt_rouge
+      limite_orange: input_boolean.radiateur_sdb_ecowatt_limite_orange
+      limite_rouge: input_boolean.radiateur_sdb_ecowatt_limite_rouge
+      duree_orange: input_number.radiateur_sdb_ecowatt_duree_orange
+      duree_rouge: input_number.radiateur_sdb_ecowatt_duree_rouge
+      memoire: input_text.radiateur_sdb_ecowatt_memoire
+      piece: sdb
+  sensor:
+  - name: EcoWatt SdB consignes
+    default_entity_id: sensor.ecowatt_sdb_consignes
+    unique_id: ecowatt_sdb_consignes
+    icon: mdi:thermometer-minus
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ (''%.1f'' | format(r.source)) ~ '' → '' ~ (''%.1f'' | format(r.sortie)) ~ '' °C'' }}'
+    attributes:
+      apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      apres_ecowatt: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.sortie }}'
+      reduction_demandee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction }}'
+      reduction_appliquee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction_appliquee }}'
+      actif: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.actif }}'
+      etat: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.etat }}'
+      raccorde: '{{ true }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+  - name: EcoWatt SdB état
+    default_entity_id: sensor.ecowatt_sdb_etat
+    unique_id: ecowatt_sdb_etat
+    icon: mdi:transmission-tower
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ r.etat }}'
+    attributes:
+      signal: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal }}'
+      signal_valide: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal_valide }}'
+      debut: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.debut }}'
+      restant_secondes: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.restant_secondes }}'
+      duree_limitee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.limite }}'
+      duree_ecoulee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.expire }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+- variables:
+    cfg:
+      source: input_number.radiateur_michel_consigne_calculee
+      sortie: input_number.radiateur_michel_consigne_ecowatt
+      mode: input_select.radiateur_michel_mode
+      boost: input_boolean.boost_michel
+      minimum: input_number.radiateur_michel_temperature_hors_gel
+      signal: sensor.ecowatt_signal_chauffage
+      signal_reel: sensor.ecowatt_signal_courant
+      global: input_boolean.ecowatt_global_actif
+      local: input_boolean.radiateur_michel_ecowatt_actif
+      reduction_orange: input_number.radiateur_michel_reduction_ecowatt_orange
+      reduction_rouge: input_number.radiateur_michel_reduction_ecowatt_rouge
+      limite_orange: input_boolean.radiateur_michel_ecowatt_limite_orange
+      limite_rouge: input_boolean.radiateur_michel_ecowatt_limite_rouge
+      duree_orange: input_number.radiateur_michel_ecowatt_duree_orange
+      duree_rouge: input_number.radiateur_michel_ecowatt_duree_rouge
+      memoire: input_text.radiateur_michel_ecowatt_memoire
+      piece: michel
+  sensor:
+  - name: EcoWatt Michel consignes
+    default_entity_id: sensor.ecowatt_michel_consignes
+    unique_id: ecowatt_michel_consignes
+    icon: mdi:thermometer-minus
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ (''%.1f'' | format(r.source)) ~ '' → '' ~ (''%.1f'' | format(r.sortie)) ~ '' °C'' }}'
+    attributes:
+      apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      apres_ecowatt: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.sortie }}'
+      reduction_demandee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction }}'
+      reduction_appliquee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction_appliquee }}'
+      actif: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.actif }}'
+      etat: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.etat }}'
+      raccorde: '{{ true }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+  - name: EcoWatt Michel état
+    default_entity_id: sensor.ecowatt_michel_etat
+    unique_id: ecowatt_michel_etat
+    icon: mdi:transmission-tower
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ r.etat }}'
+    attributes:
+      signal: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal }}'
+      signal_valide: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal_valide }}'
+      debut: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.debut }}'
+      restant_secondes: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.restant_secondes }}'
+      duree_limitee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.limite }}'
+      duree_ecoulee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.expire }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+- variables:
+    cfg:
+      source: input_number.radiateur_voitures_consigne_calculee
+      sortie: input_number.radiateur_voitures_consigne_ecowatt
+      mode: input_select.radiateur_voitures_mode
+      boost: input_boolean.boost_voitures
+      minimum: input_number.radiateur_voitures_temperature_hors_gel
+      signal: sensor.ecowatt_signal_chauffage
+      signal_reel: sensor.ecowatt_signal_courant
+      global: input_boolean.ecowatt_global_actif
+      local: input_boolean.radiateur_voitures_ecowatt_actif
+      reduction_orange: input_number.radiateur_voitures_reduction_ecowatt_orange
+      reduction_rouge: input_number.radiateur_voitures_reduction_ecowatt_rouge
+      limite_orange: input_boolean.radiateur_voitures_ecowatt_limite_orange
+      limite_rouge: input_boolean.radiateur_voitures_ecowatt_limite_rouge
+      duree_orange: input_number.radiateur_voitures_ecowatt_duree_orange
+      duree_rouge: input_number.radiateur_voitures_ecowatt_duree_rouge
+      memoire: input_text.radiateur_voitures_ecowatt_memoire
+      piece: voitures
+  sensor:
+  - name: EcoWatt Voitures consignes
+    default_entity_id: sensor.ecowatt_voitures_consignes
+    unique_id: ecowatt_voitures_consignes
+    icon: mdi:thermometer-minus
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ (''%.1f'' | format(r.source)) ~ '' → '' ~ (''%.1f'' | format(r.sortie)) ~ '' °C'' }}'
+    attributes:
+      apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      apres_ecowatt: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.sortie }}'
+      reduction_demandee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction }}'
+      reduction_appliquee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction_appliquee }}'
+      actif: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.actif }}'
+      etat: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.etat }}'
+      raccorde: '{{ true }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+  - name: EcoWatt Voitures état
+    default_entity_id: sensor.ecowatt_voitures_etat
+    unique_id: ecowatt_voitures_etat
+    icon: mdi:transmission-tower
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ r.etat }}'
+    attributes:
+      signal: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal }}'
+      signal_valide: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal_valide }}'
+      debut: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.debut }}'
+      restant_secondes: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.restant_secondes }}'
+      duree_limitee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.limite }}'
+      duree_ecoulee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.expire }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+- variables:
+    cfg:
+      source: input_number.radiateur_couloir_consigne_calculee
+      sortie: input_number.radiateur_couloir_consigne_ecowatt
+      mode: input_select.radiateur_couloir_mode
+      boost: input_boolean.boost_couloir
+      minimum: input_number.radiateur_couloir_temperature_hors_gel
+      signal: sensor.ecowatt_signal_chauffage
+      signal_reel: sensor.ecowatt_signal_courant
+      global: input_boolean.ecowatt_global_actif
+      local: input_boolean.radiateur_couloir_ecowatt_actif
+      reduction_orange: input_number.radiateur_couloir_reduction_ecowatt_orange
+      reduction_rouge: input_number.radiateur_couloir_reduction_ecowatt_rouge
+      limite_orange: input_boolean.radiateur_couloir_ecowatt_limite_orange
+      limite_rouge: input_boolean.radiateur_couloir_ecowatt_limite_rouge
+      duree_orange: input_number.radiateur_couloir_ecowatt_duree_orange
+      duree_rouge: input_number.radiateur_couloir_ecowatt_duree_rouge
+      memoire: input_text.radiateur_couloir_ecowatt_memoire
+      piece: couloir
+  sensor:
+  - name: EcoWatt Couloir consignes
+    default_entity_id: sensor.ecowatt_couloir_consignes
+    unique_id: ecowatt_couloir_consignes
+    icon: mdi:thermometer-minus
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ (''%.1f'' | format(r.source)) ~ '' → '' ~ (''%.1f'' | format(r.sortie)) ~ '' °C'' }}'
+    attributes:
+      apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      apres_ecowatt: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.sortie }}'
+      reduction_demandee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction }}'
+      reduction_appliquee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction_appliquee }}'
+      actif: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.actif }}'
+      etat: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.etat }}'
+      raccorde: '{{ true }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+  - name: EcoWatt Couloir état
+    default_entity_id: sensor.ecowatt_couloir_etat
+    unique_id: ecowatt_couloir_etat
+    icon: mdi:transmission-tower
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ r.etat }}'
+    attributes:
+      signal: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal }}'
+      signal_valide: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal_valide }}'
+      debut: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.debut }}'
+      restant_secondes: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.restant_secondes }}'
+      duree_limitee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.limite }}'
+      duree_ecoulee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.expire }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+- variables:
+    cfg:
+      source: input_number.radiateur_atelier_consigne_calculee
+      sortie: input_number.radiateur_atelier_consigne_ecowatt
+      mode: input_select.radiateur_atelier_mode
+      boost: input_boolean.boost_atelier
+      minimum: input_number.radiateur_atelier_temperature_hors_gel
+      signal: sensor.ecowatt_signal_chauffage
+      signal_reel: sensor.ecowatt_signal_courant
+      global: input_boolean.ecowatt_global_actif
+      local: input_boolean.radiateur_atelier_ecowatt_actif
+      reduction_orange: input_number.radiateur_atelier_reduction_ecowatt_orange
+      reduction_rouge: input_number.radiateur_atelier_reduction_ecowatt_rouge
+      limite_orange: input_boolean.radiateur_atelier_ecowatt_limite_orange
+      limite_rouge: input_boolean.radiateur_atelier_ecowatt_limite_rouge
+      duree_orange: input_number.radiateur_atelier_ecowatt_duree_orange
+      duree_rouge: input_number.radiateur_atelier_ecowatt_duree_rouge
+      memoire: input_text.radiateur_atelier_ecowatt_memoire
+      piece: atelier
+  sensor:
+  - name: EcoWatt Atelier consignes
+    default_entity_id: sensor.ecowatt_atelier_consignes
+    unique_id: ecowatt_atelier_consignes
+    icon: mdi:thermometer-minus
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ (''%.1f'' | format(r.source)) ~ '' → '' ~ (''%.1f'' | format(r.sortie)) ~ '' °C'' }}'
+    attributes:
+      apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      apres_ecowatt: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.sortie }}'
+      reduction_demandee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction }}'
+      reduction_appliquee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction_appliquee }}'
+      actif: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.actif }}'
+      etat: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.etat }}'
+      raccorde: '{{ true }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+  - name: EcoWatt Atelier état
+    default_entity_id: sensor.ecowatt_atelier_etat
+    unique_id: ecowatt_atelier_etat
+    icon: mdi:transmission-tower
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ r.etat }}'
+    attributes:
+      signal: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal }}'
+      signal_valide: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal_valide }}'
+      debut: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.debut }}'
+      restant_secondes: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.restant_secondes }}'
+      duree_limitee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.limite }}'
+      duree_ecoulee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.expire }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+- variables:
+    cfg:
+      source: input_number.radiateur_garconniere_consigne_calculee
+      sortie: input_number.radiateur_garconniere_consigne_ecowatt
+      mode: input_select.radiateur_garconniere_mode
+      boost: input_boolean.boost_garconniere
+      minimum: input_number.radiateur_garconniere_temperature_hors_gel
+      signal: sensor.ecowatt_signal_chauffage
+      signal_reel: sensor.ecowatt_signal_courant
+      global: input_boolean.ecowatt_global_actif
+      local: input_boolean.radiateur_garconniere_ecowatt_actif
+      reduction_orange: input_number.radiateur_garconniere_reduction_ecowatt_orange
+      reduction_rouge: input_number.radiateur_garconniere_reduction_ecowatt_rouge
+      limite_orange: input_boolean.radiateur_garconniere_ecowatt_limite_orange
+      limite_rouge: input_boolean.radiateur_garconniere_ecowatt_limite_rouge
+      duree_orange: input_number.radiateur_garconniere_ecowatt_duree_orange
+      duree_rouge: input_number.radiateur_garconniere_ecowatt_duree_rouge
+      memoire: input_text.radiateur_garconniere_ecowatt_memoire
+      piece: garconniere
+  sensor:
+  - name: EcoWatt Garçonnière consignes
+    default_entity_id: sensor.ecowatt_garconniere_consignes
+    unique_id: ecowatt_garconniere_consignes
+    icon: mdi:thermometer-minus
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ (''%.1f'' | format(r.source)) ~ '' → '' ~ (''%.1f'' | format(r.sortie)) ~ '' °C'' }}'
+    attributes:
+      apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      apres_ecowatt: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.sortie }}'
+      reduction_demandee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction }}'
+      reduction_appliquee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction_appliquee }}'
+      actif: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.actif }}'
+      etat: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.etat }}'
+      raccorde: '{{ true }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+  - name: EcoWatt Garçonnière état
+    default_entity_id: sensor.ecowatt_garconniere_etat
+    unique_id: ecowatt_garconniere_etat
+    icon: mdi:transmission-tower
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ r.etat }}'
+    attributes:
+      signal: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal }}'
+      signal_valide: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal_valide }}'
+      debut: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.debut }}'
+      restant_secondes: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.restant_secondes }}'
+      duree_limitee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.limite }}'
+      duree_ecoulee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.expire }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+- variables:
+    cfg:
+      source: input_number.radiateur_telmo_consigne_calculee
+      sortie: input_number.radiateur_telmo_consigne_ecowatt
+      mode: input_select.radiateur_telmo_mode
+      boost: input_boolean.boost_telmo
+      minimum: input_number.radiateur_telmo_temperature_hors_gel
+      signal: sensor.ecowatt_signal_chauffage
+      signal_reel: sensor.ecowatt_signal_courant
+      global: input_boolean.ecowatt_global_actif
+      local: input_boolean.radiateur_telmo_ecowatt_actif
+      reduction_orange: input_number.radiateur_telmo_reduction_ecowatt_orange
+      reduction_rouge: input_number.radiateur_telmo_reduction_ecowatt_rouge
+      limite_orange: input_boolean.radiateur_telmo_ecowatt_limite_orange
+      limite_rouge: input_boolean.radiateur_telmo_ecowatt_limite_rouge
+      duree_orange: input_number.radiateur_telmo_ecowatt_duree_orange
+      duree_rouge: input_number.radiateur_telmo_ecowatt_duree_rouge
+      memoire: input_text.radiateur_telmo_ecowatt_memoire
+      piece: telmo
+  sensor:
+  - name: EcoWatt Telmo consignes
+    default_entity_id: sensor.ecowatt_telmo_consignes
+    unique_id: ecowatt_telmo_consignes
+    icon: mdi:thermometer-minus
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ (''%.1f'' | format(r.source)) ~ '' → '' ~ (''%.1f'' | format(r.sortie)) ~ '' °C'' }}'
+    attributes:
+      apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      apres_ecowatt: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.sortie }}'
+      reduction_demandee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction }}'
+      reduction_appliquee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction_appliquee }}'
+      actif: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.actif }}'
+      etat: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.etat }}'
+      raccorde: '{{ true }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+  - name: EcoWatt Telmo état
+    default_entity_id: sensor.ecowatt_telmo_etat
+    unique_id: ecowatt_telmo_etat
+    icon: mdi:transmission-tower
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ r.etat }}'
+    attributes:
+      signal: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal }}'
+      signal_valide: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal_valide }}'
+      debut: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.debut }}'
+      restant_secondes: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.restant_secondes }}'
+      duree_limitee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.limite }}'
+      duree_ecoulee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.expire }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+- variables:
+    cfg:
+      source: input_number.radiateur_sdb_etg_consigne_calculee
+      sortie: input_number.radiateur_sdb_etg_consigne_ecowatt
+      mode: input_select.radiateur_sdb_etg_mode
+      boost: input_boolean.boost_sdb_etg
+      minimum: input_number.radiateur_sdb_etg_temperature_hors_gel
+      signal: sensor.ecowatt_signal_chauffage
+      signal_reel: sensor.ecowatt_signal_courant
+      global: input_boolean.ecowatt_global_actif
+      local: input_boolean.radiateur_sdb_etg_ecowatt_actif
+      reduction_orange: input_number.radiateur_sdb_etg_reduction_ecowatt_orange
+      reduction_rouge: input_number.radiateur_sdb_etg_reduction_ecowatt_rouge
+      limite_orange: input_boolean.radiateur_sdb_etg_ecowatt_limite_orange
+      limite_rouge: input_boolean.radiateur_sdb_etg_ecowatt_limite_rouge
+      duree_orange: input_number.radiateur_sdb_etg_ecowatt_duree_orange
+      duree_rouge: input_number.radiateur_sdb_etg_ecowatt_duree_rouge
+      memoire: input_text.radiateur_sdb_etg_ecowatt_memoire
+      piece: sdb_etg
+  sensor:
+  - name: EcoWatt SdB Etg consignes
+    default_entity_id: sensor.ecowatt_sdb_etg_consignes
+    unique_id: ecowatt_sdb_etg_consignes
+    icon: mdi:thermometer-minus
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ (''%.1f'' | format(r.source)) ~ '' → '' ~ (''%.1f'' | format(r.sortie)) ~ '' °C'' }}'
+    attributes:
+      apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      apres_ecowatt: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.sortie }}'
+      reduction_demandee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction }}'
+      reduction_appliquee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction_appliquee }}'
+      actif: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.actif }}'
+      etat: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.etat }}'
+      raccorde: '{{ true }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+  - name: EcoWatt SdB Etg état
+    default_entity_id: sensor.ecowatt_sdb_etg_etat
+    unique_id: ecowatt_sdb_etg_etat
+    icon: mdi:transmission-tower
+    state: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+      %}{{ r.etat }}'
+    attributes:
+      signal: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal }}'
+      signal_valide: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal_valide }}'
+      debut: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.debut }}'
+      restant_secondes: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.restant_secondes }}'
+      duree_limitee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.limite }}'
+      duree_ecoulee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.expire }}'
+      pilotage_humidite: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).pilotage_humidite
+        }}'
+      temperature_max_apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt
+        | as_function)(cfg).temperature_max_apres_tempo }}'
+      temperature_max: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).temperature_max
+        }}'
+      reduction_plafond: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).reduction_plafond
+        }}'
+      correction_active: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{{ (calcul_ecowatt | as_function)(cfg).correction_active
+        }}'
+- variables:
+    cfg:
+      source: input_number.radiateur_boites_consigne_calculee
+      sortie: input_number.radiateur_boites_consigne_ecowatt
+      mode: input_select.radiateur_boites_mode
+      boost: input_boolean.boost_boites
+      minimum: input_number.radiateur_boites_temperature_hors_gel
+      signal: sensor.ecowatt_signal_chauffage
+      signal_reel: sensor.ecowatt_signal_courant
+      global: input_boolean.ecowatt_global_actif
+      local: input_boolean.radiateur_boites_ecowatt_actif
+      reduction_orange: input_number.radiateur_boites_reduction_ecowatt_orange
+      reduction_rouge: input_number.radiateur_boites_reduction_ecowatt_rouge
+      limite_orange: input_boolean.radiateur_boites_ecowatt_limite_orange
+      limite_rouge: input_boolean.radiateur_boites_ecowatt_limite_rouge
+      duree_orange: input_number.radiateur_boites_ecowatt_duree_orange
+      duree_rouge: input_number.radiateur_boites_ecowatt_duree_rouge
+      memoire: input_text.radiateur_boites_ecowatt_memoire
+      piece: boites
+  sensor:
+  - name: EcoWatt Boîtes consignes
+    default_entity_id: sensor.ecowatt_boites_consignes
+    unique_id: ecowatt_boites_consignes
+    icon: mdi:thermometer-minus
+    state: Préparé — non raccordé
+    attributes:
+      apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      apres_ecowatt: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      reduction_demandee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction }}'
+      reduction_appliquee: '{{ 0 }}'
+      actif: '{{ false }}'
+      etat: Préparé — non raccordé
+      raccorde: '{{ false }}'
+  - name: EcoWatt Boîtes état
+    default_entity_id: sensor.ecowatt_boites_etat
+    unique_id: ecowatt_boites_etat
+    icon: mdi:transmission-tower
+    state: Préparé — non raccordé
+    attributes:
+      signal: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal }}'
+      signal_valide: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal_valide }}'
+      debut: '{{ 0 }}'
+      restant_secondes: '{{ none }}'
+      duree_limitee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.limite }}'
+      duree_ecoulee: '{{ false }}'
+      raccorde: '{{ false }}'
+- variables:
+    cfg:
+      source: input_number.radiateur_couloir_etg_consigne_calculee
+      sortie: input_number.radiateur_couloir_etg_consigne_ecowatt
+      mode: input_select.radiateur_couloir_etg_mode
+      boost: input_boolean.boost_couloir_etg
+      minimum: input_number.radiateur_couloir_etg_temperature_hors_gel
+      signal: sensor.ecowatt_signal_chauffage
+      signal_reel: sensor.ecowatt_signal_courant
+      global: input_boolean.ecowatt_global_actif
+      local: input_boolean.radiateur_couloir_etg_ecowatt_actif
+      reduction_orange: input_number.radiateur_couloir_etg_reduction_ecowatt_orange
+      reduction_rouge: input_number.radiateur_couloir_etg_reduction_ecowatt_rouge
+      limite_orange: input_boolean.radiateur_couloir_etg_ecowatt_limite_orange
+      limite_rouge: input_boolean.radiateur_couloir_etg_ecowatt_limite_rouge
+      duree_orange: input_number.radiateur_couloir_etg_ecowatt_duree_orange
+      duree_rouge: input_number.radiateur_couloir_etg_ecowatt_duree_rouge
+      memoire: input_text.radiateur_couloir_etg_ecowatt_memoire
+      piece: couloir_etg
+  sensor:
+  - name: EcoWatt Couloir Etg consignes
+    default_entity_id: sensor.ecowatt_couloir_etg_consignes
+    unique_id: ecowatt_couloir_etg_consignes
+    icon: mdi:thermometer-minus
+    state: Préparé — non raccordé
+    attributes:
+      apres_tempo: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      apres_ecowatt: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.source }}'
+      reduction_demandee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt
+        | as_function)(cfg) %}{{ r.reduction }}'
+      reduction_appliquee: '{{ 0 }}'
+      actif: '{{ false }}'
+      etat: Préparé — non raccordé
+      raccorde: '{{ false }}'
+  - name: EcoWatt Couloir Etg état
+    default_entity_id: sensor.ecowatt_couloir_etg_etat
+    unique_id: ecowatt_couloir_etg_etat
+    icon: mdi:transmission-tower
+    state: Préparé — non raccordé
+    attributes:
+      signal: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal }}'
+      signal_valide: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.signal_valide }}'
+      debut: '{{ 0 }}'
+      restant_secondes: '{{ none }}'
+      duree_limitee: '{% from ''chauffage_ecowatt.jinja'' import calcul_ecowatt %}{% set r = (calcul_ecowatt | as_function)(cfg)
+        %}{{ r.limite }}'
+      duree_ecoulee: '{{ false }}'
+      raccorde: '{{ false }}'

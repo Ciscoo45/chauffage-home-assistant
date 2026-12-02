@@ -1,0 +1,30 @@
+# Remplace intégralement /config/package/chauffage_sondeextconsolidee_alerte_package.yaml.
+# Conserver ce fichier une seule fois ; les anciennes automations
+# notif_temp_ext_fallback_on/off sont remplacées par le fichier automation dédié.
+# Le secours fixe 0°C n'est actif que si OWM, Météo-France ET la sonde locale
+# sont tous inutilisables, selon les mêmes critères que le capteur consolidé.
+
+chauffage_package:
+  template:
+    - binary_sensor:
+        - name: 'Temp Ext : fallback 0°C actif'
+          unique_id: temp_ext_fallback_0c_actif
+          default_entity_id: binary_sensor.temp_ext_fallback_0degc_actif
+          device_class: problem
+          state: |-
+            {% set owm = states('sensor.openweathermap_feels_like_temperature') | float(none) %}
+            {% set locale = states('sensor.temperature_sonoff_exterieur') | float(none) %}
+            {% set mf_brute = state_attr('weather.saint_denis_en_val', 'apparent_temperature') %}
+            {% set mf_unite = state_attr('weather.saint_denis_en_val', 'temperature_unit') %}
+            {% set meteo_france = none %}
+            {% if has_value('weather.saint_denis_en_val') and is_number(mf_brute) %}
+              {% set mf_valeur = mf_brute | float %}
+              {% if mf_unite == '°C' %}
+                {% set meteo_france = mf_valeur %}
+              {% elif mf_unite == '°F' %}
+                {% set meteo_france = (mf_valeur - 32) * 5 / 9 %}
+              {% elif mf_unite == 'K' %}
+                {% set meteo_france = mf_valeur - 273.15 %}
+              {% endif %}
+            {% endif %}
+            {{ owm is none and meteo_france is none and locale is none }}

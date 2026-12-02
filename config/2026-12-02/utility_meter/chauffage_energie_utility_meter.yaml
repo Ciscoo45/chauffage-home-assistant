@@ -1,0 +1,32 @@
+# MELL-017 — utility_meter: !include_dir_merge_named utility_meter/
+# Compteurs journaliers locaux. La source cumulative ne se remet pas à zéro.
+# Le cumul déjà connu est conservé pendant un trou de mesure ; le diagnostic
+# sensor.chauffage_energie_qualite signale alors une journée incomplète.
+
+chauffage_energie_hc_jour:
+  unique_id: chauffage_energie_hc_jour
+  source: sensor.chauffage_energie_hc_cumul
+  cycle: daily
+  periodically_resetting: false
+  always_available: true
+
+chauffage_energie_hp_jour:
+  unique_id: chauffage_energie_hp_jour
+  source: sensor.chauffage_energie_hp_cumul
+  cycle: daily
+  periodically_resetting: false
+  always_available: true
+
+chauffage_cout_hc_jour:
+  unique_id: chauffage_cout_hc_jour
+  source: sensor.chauffage_cout_hc_cumul
+  cycle: daily
+  periodically_resetting: false
+  always_available: true
+
+chauffage_cout_hp_jour:
+  unique_id: chauffage_cout_hp_jour
+  source: sensor.chauffage_cout_hp_cumul
+  cycle: daily
+  periodically_resetting: false
+  always_available: true

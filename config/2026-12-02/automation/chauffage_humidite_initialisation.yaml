@@ -1,0 +1,138 @@
+################################################################################
+### Chauffage by C. — Hors-gel / humidité — proposition sur la version 1.30
+### Paramètres communs, puis réglages par PIÈCE.
+### Généré par tools/generate_helpers.py (modifiable à la main si souhaité).
+################################################################################
+
+# !include_dir_merge_list automation/ : ce fichier est une liste.
+# Chaque pièce est initialisée indépendamment pour permettre l'ajout d'une pièce.
+# Les nombres sont écrits AVANT le marqueur ; une indisponibilité est retentée.
+# Migration d'une ancienne proposition : si humidite_initialisee est déjà ON,
+# minimum et humidité cible sont préservés ; seul le NOUVEAU plafond est mis à 18.
+# Les anciens helpers globaux ne sont plus utilisés. Un ancien minimum de 5 °C
+# est borné à 6 °C par la nouvelle plage input_number lors du chargement.
+
+- id: chauffage_humidite_initialiser_helpers
+  alias: Chauffage by C. - Humidité - Initialisation des helpers
+  description: Initialise une fois 55 %, 8 °C et 18 °C par pièce ; conserve les réglages restaurés.
+  mode: single
+  triggers:
+    - trigger: homeassistant
+      event: start
+    - trigger: time_pattern
+      minutes: '/5'
+  actions:
+    - repeat:
+        for_each:
+          - cible: input_number.radiateur_chambre_sssol_humidite_max
+            minimum: input_number.radiateur_chambre_sssol_temperature_hors_gel
+            plafond: input_number.radiateur_chambre_sssol_temperature_max_humidite
+            marqueur: input_boolean.radiateur_chambre_sssol_humidite_initialisee
+            marqueur_plafond: input_boolean.radiateur_chambre_sssol_plafond_humidite_initialise
+          - cible: input_number.radiateur_bureau_humidite_max
+            minimum: input_number.radiateur_bureau_temperature_hors_gel
+            plafond: input_number.radiateur_bureau_temperature_max_humidite
+            marqueur: input_boolean.radiateur_bureau_humidite_initialisee
+            marqueur_plafond: input_boolean.radiateur_bureau_plafond_humidite_initialise
+          - cible: input_number.radiateur_cuisine_humidite_max
+            minimum: input_number.radiateur_cuisine_temperature_hors_gel
+            plafond: input_number.radiateur_cuisine_temperature_max_humidite
+            marqueur: input_boolean.radiateur_cuisine_humidite_initialisee
+            marqueur_plafond: input_boolean.radiateur_cuisine_plafond_humidite_initialise
+          - cible: input_number.radiateur_salon_humidite_max
+            minimum: input_number.radiateur_salon_temperature_hors_gel
+            plafond: input_number.radiateur_salon_temperature_max_humidite
+            marqueur: input_boolean.radiateur_salon_humidite_initialisee
+            marqueur_plafond: input_boolean.radiateur_salon_plafond_humidite_initialise
+          - cible: input_number.radiateur_sdb_humidite_max
+            minimum: input_number.radiateur_sdb_temperature_hors_gel
+            plafond: input_number.radiateur_sdb_temperature_max_humidite
+            marqueur: input_boolean.radiateur_sdb_humidite_initialisee
+            marqueur_plafond: input_boolean.radiateur_sdb_plafond_humidite_initialise
+          - cible: input_number.radiateur_michel_humidite_max
+            minimum: input_number.radiateur_michel_temperature_hors_gel
+            plafond: input_number.radiateur_michel_temperature_max_humidite
+            marqueur: input_boolean.radiateur_michel_humidite_initialisee
+            marqueur_plafond: input_boolean.radiateur_michel_plafond_humidite_initialise
+          - cible: input_number.radiateur_voitures_humidite_max
+            minimum: input_number.radiateur_voitures_temperature_hors_gel
+            plafond: input_number.radiateur_voitures_temperature_max_humidite
+            marqueur: input_boolean.radiateur_voitures_humidite_initialisee
+            marqueur_plafond: input_boolean.radiateur_voitures_plafond_humidite_initialise
+          - cible: input_number.radiateur_couloir_humidite_max
+            minimum: input_number.radiateur_couloir_temperature_hors_gel
+            plafond: input_number.radiateur_couloir_temperature_max_humidite
+            marqueur: input_boolean.radiateur_couloir_humidite_initialisee
+            marqueur_plafond: input_boolean.radiateur_couloir_plafond_humidite_initialise
+          - cible: input_number.radiateur_atelier_humidite_max
+            minimum: input_number.radiateur_atelier_temperature_hors_gel
+            plafond: input_number.radiateur_atelier_temperature_max_humidite
+            marqueur: input_boolean.radiateur_atelier_humidite_initialisee
+            marqueur_plafond: input_boolean.radiateur_atelier_plafond_humidite_initialise
+          - cible: input_number.radiateur_garconniere_humidite_max
+            minimum: input_number.radiateur_garconniere_temperature_hors_gel
+            plafond: input_number.radiateur_garconniere_temperature_max_humidite
+            marqueur: input_boolean.radiateur_garconniere_humidite_initialisee
+            marqueur_plafond: input_boolean.radiateur_garconniere_plafond_humidite_initialise
+          - cible: input_number.radiateur_telmo_humidite_max
+            minimum: input_number.radiateur_telmo_temperature_hors_gel
+            plafond: input_number.radiateur_telmo_temperature_max_humidite
+            marqueur: input_boolean.radiateur_telmo_humidite_initialisee
+            marqueur_plafond: input_boolean.radiateur_telmo_plafond_humidite_initialise
+          - cible: input_number.radiateur_sdb_etg_humidite_max
+            minimum: input_number.radiateur_sdb_etg_temperature_hors_gel
+            plafond: input_number.radiateur_sdb_etg_temperature_max_humidite
+            marqueur: input_boolean.radiateur_sdb_etg_humidite_initialisee
+            marqueur_plafond: input_boolean.radiateur_sdb_etg_plafond_humidite_initialise
+          - cible: input_number.radiateur_boites_humidite_max
+            minimum: input_number.radiateur_boites_temperature_hors_gel
+            plafond: input_number.radiateur_boites_temperature_max_humidite
+            marqueur: input_boolean.radiateur_boites_humidite_initialisee
+            marqueur_plafond: input_boolean.radiateur_boites_plafond_humidite_initialise
+          - cible: input_number.radiateur_couloir_etg_humidite_max
+            minimum: input_number.radiateur_couloir_etg_temperature_hors_gel
+            plafond: input_number.radiateur_couloir_etg_temperature_max_humidite
+            marqueur: input_boolean.radiateur_couloir_etg_humidite_initialisee
+            marqueur_plafond: input_boolean.radiateur_couloir_etg_plafond_humidite_initialise
+        sequence:
+          - choose:
+              - conditions: >-
+                  {{ is_state(repeat.item.marqueur, 'off')
+                     and states(repeat.item.marqueur_plafond) in ['off', 'on']
+                     and is_number(states(repeat.item.cible))
+                     and is_number(states(repeat.item.minimum))
+                     and is_number(states(repeat.item.plafond)) }}
+                sequence:
+                  - action: input_number.set_value
+                    target:
+                      entity_id: '{{ repeat.item.minimum }}'
+                    data:
+                      value: 8
+                  - action: input_number.set_value
+                    target:
+                      entity_id: '{{ repeat.item.cible }}'
+                    data:
+                      value: 55
+                  - action: input_number.set_value
+                    target:
+                      entity_id: '{{ repeat.item.plafond }}'
+                    data:
+                      value: 18
+                  - action: input_boolean.turn_on
+                    target:
+                      entity_id:
+                        - '{{ repeat.item.marqueur_plafond }}'
+                        - '{{ repeat.item.marqueur }}'
+              - conditions: >-
+                  {{ is_state(repeat.item.marqueur, 'on')
+                     and is_state(repeat.item.marqueur_plafond, 'off')
+                     and is_number(states(repeat.item.plafond)) }}
+                sequence:
+                  - action: input_number.set_value
+                    target:
+                      entity_id: '{{ repeat.item.plafond }}'
+                    data:
+                      value: 18
+                  - action: input_boolean.turn_on
+                    target:
+                      entity_id: '{{ repeat.item.marqueur_plafond }}'

@@ -1,0 +1,31 @@
+# Remplace le fichier existant du même nom ; ne pas créer un deuxième exemplaire.
+# Priorité : OWM ressenti > Météo-France température ressentie > sonde locale > 0°C.
+# Météo-France : weather.saint_denis_en_val, attribut apparent_temperature.
+# Accepter seulement une météo disponible, une température finie et une unité connue.
+# °F et K sont convertis en °C ; unité absente/inconnue => passer à la sonde locale.
+# OWM et la sonde locale conservent leur lecture Celsius float(none) existante.
+
+- sensor:
+    - default_entity_id: sensor.temperature_exterieure_virtuelle_consolidee
+      unique_id: temperature_exterieure_virtuelle_consolidee
+      name: Température extérieure virtuelle consolidée
+      unit_of_measurement: °C
+      device_class: temperature
+      state_class: measurement
+      state: |-
+        {% set owm = states('sensor.openweathermap_feels_like_temperature') | float(none) %}
+        {% set locale = states('sensor.temperature_sonoff_exterieur') | float(none) %}
+        {% set mf_brute = state_attr('weather.saint_denis_en_val', 'apparent_temperature') %}
+        {% set mf_unite = state_attr('weather.saint_denis_en_val', 'temperature_unit') %}
+        {% set meteo_france = none %}
+        {% if has_value('weather.saint_denis_en_val') and is_number(mf_brute) %}
+          {% set mf_valeur = mf_brute | float %}
+          {% if mf_unite == '°C' %}
+            {% set meteo_france = mf_valeur %}
+          {% elif mf_unite == '°F' %}
+            {% set meteo_france = (mf_valeur - 32) * 5 / 9 %}
+          {% elif mf_unite == 'K' %}
+            {% set meteo_france = mf_valeur - 273.15 %}
+          {% endif %}
+        {% endif %}
+        {{ owm if owm is not none else (meteo_france if meteo_france is not none else (locale if locale is not none else 0)) }}

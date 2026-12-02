@@ -1,0 +1,75 @@
+################################################################################
+### Chauffage by C. — Hors-gel / humidité — proposition sur la version 1.30
+### Paramètres communs, puis réglages par PIÈCE.
+### Généré par tools/generate_helpers.py (modifiable à la main si souhaité).
+################################################################################
+
+# !include_dir_merge_list automation/ : ce fichier est une liste.
+# Dernier réglage modifié gagne, même quand le pilotage humidité est désactivé.
+# Si minimum > plafond, une seule écriture met l'autre valeur au même niveau.
+# La réaction à cette écriture ne fait plus rien : les valeurs sont alors égales.
+# On relit les valeurs ACTUELLES, pas trigger.to_state (qui pourrait être ancien
+# après plusieurs clics rapides). last_changed départage les deux réglages.
+# Pendant l'initialisation, laisser l'autre automatisation poser les 3 valeurs.
+
+- id: chauffage_humidite_coherence_bornes
+  alias: Chauffage by C. - Humidité - Cohérence minimum et plafond
+  description: Si les bornes se croisent, conserve le dernier réglage et ajuste l'autre.
+  mode: queued
+  max: 50
+  triggers:
+    - trigger: state
+      entity_id:
+        - input_number.radiateur_chambre_sssol_temperature_hors_gel
+        - input_number.radiateur_chambre_sssol_temperature_max_humidite
+        - input_number.radiateur_bureau_temperature_hors_gel
+        - input_number.radiateur_bureau_temperature_max_humidite
+        - input_number.radiateur_cuisine_temperature_hors_gel
+        - input_number.radiateur_cuisine_temperature_max_humidite
+        - input_number.radiateur_salon_temperature_hors_gel
+        - input_number.radiateur_salon_temperature_max_humidite
+        - input_number.radiateur_sdb_temperature_hors_gel
+        - input_number.radiateur_sdb_temperature_max_humidite
+        - input_number.radiateur_michel_temperature_hors_gel
+        - input_number.radiateur_michel_temperature_max_humidite
+        - input_number.radiateur_voitures_temperature_hors_gel
+        - input_number.radiateur_voitures_temperature_max_humidite
+        - input_number.radiateur_couloir_temperature_hors_gel
+        - input_number.radiateur_couloir_temperature_max_humidite
+        - input_number.radiateur_atelier_temperature_hors_gel
+        - input_number.radiateur_atelier_temperature_max_humidite
+        - input_number.radiateur_garconniere_temperature_hors_gel
+        - input_number.radiateur_garconniere_temperature_max_humidite
+        - input_number.radiateur_telmo_temperature_hors_gel
+        - input_number.radiateur_telmo_temperature_max_humidite
+        - input_number.radiateur_sdb_etg_temperature_hors_gel
+        - input_number.radiateur_sdb_etg_temperature_max_humidite
+        - input_number.radiateur_boites_temperature_hors_gel
+        - input_number.radiateur_boites_temperature_max_humidite
+        - input_number.radiateur_couloir_etg_temperature_hors_gel
+        - input_number.radiateur_couloir_etg_temperature_max_humidite
+      to: null
+  actions:
+    - variables:
+        piece: >-
+          {{ trigger.entity_id | replace('input_number.radiateur_', '')
+             | replace('_temperature_hors_gel', '') | replace('_temperature_max_humidite', '') }}
+    - variables:
+        minimum_entity: '{{ "input_number.radiateur_" ~ piece ~ "_temperature_hors_gel" }}'
+        plafond_entity: '{{ "input_number.radiateur_" ~ piece ~ "_temperature_max_humidite" }}'
+    - condition: template
+      value_template: >-
+        {{ is_state('input_boolean.radiateur_' ~ piece ~ '_humidite_initialisee', 'on')
+           and is_state('input_boolean.radiateur_' ~ piece ~ '_plafond_humidite_initialise', 'on')
+           and is_number(states(minimum_entity)) and is_number(states(plafond_entity))
+           and 6 <= states(minimum_entity) | float <= 18
+           and 8 <= states(plafond_entity) | float <= 20
+           and states(minimum_entity) | float > states(plafond_entity) | float }}
+    - variables:
+        minimum_plus_recent: >-
+          {{ states[minimum_entity].last_changed >= states[plafond_entity].last_changed }}
+    - action: input_number.set_value
+      target:
+        entity_id: '{{ plafond_entity if minimum_plus_recent else minimum_entity }}'
+      data:
+        value: '{{ states(minimum_entity) | float if minimum_plus_recent else states(plafond_entity) | float }}'

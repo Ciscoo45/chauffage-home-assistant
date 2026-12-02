@@ -1,0 +1,125 @@
+{# MELL-021 — périodes calendaires glissantes, aujourd'hui inclus.
+   Statistiques horaires longues durées des 4 intégrales existantes.
+   Un trou non attribuable à la période n'est jamais transformé en zéro connu.
+   Aucune modification des compteurs journaliers, tarifs ou commandes. #}
+
+{% macro resume_energie_periodes(reponse, debut_jour, instant, returns) -%}
+  {% set fin = as_timestamp(debut_jour, 0) %}
+  {% set date_locale = as_local(as_datetime(debut_jour)).date().isoformat() %}
+  {% set requete_ok = reponse is mapping and reponse.get('statistics') is mapping %}
+  {% set statistiques = reponse.get('statistics', {}) if requete_ok else {} %}
+  {% set global = namespace(periodes={}) %}
+  {% for jours in [7, 30] %}
+    {% set date_debut = as_local(as_datetime(debut_jour)) - timedelta(days=jours - 1) %}
+    {% set debut = as_timestamp(date_debut) %}
+    {% set heures_attendues = ((fin - debut) / 3600) | round(0) | int %}
+    {% set periode = namespace(valeurs={}) %}
+    {% for nature in ['energie', 'cout'] %}
+      {% set total = namespace(valeur=0, complet=requete_ok, sources={}, heures=heures_attendues) %}
+      {% for tarif in ['hc', 'hp'] %}
+        {% set identifiant = 'sensor.chauffage_' ~ nature ~ '_' ~ tarif ~ '_cumul' %}
+        {% set brut = statistiques.get(identifiant, []) %}
+        {% set source = namespace(lignes=[], valide=true, precedent=none, somme=0, heures=0, rejetes=0) %}
+        {% if brut is sequence and brut is not string %}
+          {% for ligne in brut if ligne is mapping %}
+            {% set a = as_timestamp(ligne.get('start'), 0) %}
+            {% set b = as_timestamp(ligne.get('end'), 0) %}
+            {% if a > 0 and b - a == 3600 %}
+              {% set source.lignes = source.lignes + [dict(debut=a, fin=b, delta=ligne.get('change'))] %}
+            {% else %}
+              {% set source.valide = false %}
+            {% endif %}
+          {% endfor %}
+        {% else %}
+          {% set source.valide = false %}
+        {% endif %}
+        {% for ligne in source.lignes | sort(attribute='debut') %}
+          {% if ligne.fin <= debut and is_number(ligne.delta) %}
+            {% set source.precedent = ligne.fin %}
+          {% elif ligne.debut >= debut and ligne.fin <= fin %}
+            {# change est calculé par HA depuis le dernier relevé connu.
+               Sans borne précédente dans la fenêtre, il peut inclure une
+               consommation plus ancienne : ne pas l'attribuer à ces jours.
+               Un trou entièrement DANS la fenêtre conserve en revanche le
+               delta connu, tout en laissant la couverture partielle. #}
+            {% set attribuable = source.precedent is not none
+                and debut <= source.precedent <= ligne.debut %}
+            {% if attribuable and is_number(ligne.delta) and ligne.delta | float >= 0 %}
+              {% set source.somme = source.somme + ligne.delta | float %}
+              {% set source.heures = source.heures + 1 %}
+            {% else %}
+              {% set source.rejetes = source.rejetes + 1 %}
+            {% endif %}
+            {# Une somme absente n'avance pas la borne du change suivant dans HA. #}
+            {% if is_number(ligne.delta) %}
+              {% set source.precedent = [source.precedent | default(0, true), ligne.fin] | max %}
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+        {% set total.valeur = total.valeur + source.somme %}
+        {% set total.complet = total.complet and source.valide
+            and source.heures == heures_attendues and source.rejetes == 0 %}
+        {% set total.heures = [total.heures, source.heures] | min %}
+        {% set total.sources = dict(total.sources, **{tarif: dict(
+            valeur=source.somme | round(6), heures=source.heures,
+            deltas_non_attribuables=source.rejetes)}) %}
+      {% endfor %}
+      {% set periode.valeurs = dict(periode.valeurs, **{nature: dict(
+          valeur=total.valeur | round(6), complet=total.complet,
+          heures_couvertes=total.heures, heures_attendues=heures_attendues,
+          sources=total.sources)}) %}
+    {% endfor %}
+    {% set global.periodes = dict(global.periodes, **{jours | string: dict(
+        debut=date_debut.isoformat(), fin=debut_jour,
+        energie=periode.valeurs.energie, cout=periode.valeurs.cout)}) %}
+  {% endfor %}
+  {% do returns(dict(requete_ok=requete_ok, date_locale=date_locale,
+      actualise_le=instant, periodes=global.periodes)) %}
+{%- endmacro %}
+
+{% macro cumul_energie_periode(nature, jours, returns) -%}
+  {% set memoire = state_attr('sensor.chauffage_energie_historique_periodes', 'resume') %}
+  {% set m = memoire if memoire is mapping else {} %}
+  {% set periode = m.get('periodes', {}).get(jours | string, {}) %}
+  {% set historique = periode.get(nature, {}) %}
+  {# Lire les 2 compteurs directement évite une somme du jour momentanément
+     en retard sur leur remise à zéro. Chacun doit avoir été réarmé ce jour. #}
+  {% set jour = namespace(valide=true, valeur=0) %}
+  {% for tarif in ['hc', 'hp'] %}
+    {% set entite = 'sensor.chauffage_' ~ nature ~ '_' ~ tarif ~ '_jour' %}
+    {% set valeur = states(entite) %}
+    {% set remise_zero = as_timestamp(state_attr(entite, 'last_reset'), 0) %}
+    {% set branche_valide = is_number(valeur) and valeur | float(0) >= 0
+        and state_attr(entite, 'unit_of_measurement') == ('kWh' if nature == 'energie' else 'EUR')
+        and as_timestamp(today_at()) <= remise_zero <= as_timestamp(now()) %}
+    {% set jour.valide = jour.valide and branche_valide %}
+    {% if branche_valide %}{% set jour.valeur = jour.valeur + valeur | float %}{% endif %}
+  {% endfor %}
+  {% set age = as_timestamp(now()) - as_timestamp(m.get('actualise_le'), 0) %}
+  {% set meme_jour = m.get('date_locale') == now().date().isoformat() %}
+  {% set valide = m.get('requete_ok', false) and meme_jour and 0 <= age < 2700
+      and is_number(historique.get('valeur')) and historique.get('valeur') | float(0) >= 0
+      and jour.valide %}
+  {% set qualite = 'sensor.chauffage_energie_qualite' %}
+  {% set attribut = 'energie_partielle' if nature == 'energie' else 'cout_partiel' %}
+  {% set jour_complet = has_value(qualite)
+      and state_attr(qualite, 'date_locale') == now().date().isoformat()
+      and state_attr(qualite, attribut) == false %}
+  {% set complet = valide and historique.get('complet', false) and jour_complet %}
+  {% if not valide %}
+    {% set couverture = 'Actualisation de l’historique nécessaire' %}
+  {% elif complet %}
+    {% set couverture = jours ~ ' jours renseignés, aujourd’hui inclus' %}
+  {% else %}
+    {% set couverture = 'Historique partiel, aujourd’hui inclus' %}
+  {% endif %}
+  {% do returns(dict(disponible=valide,
+      valeur=(historique.get('valeur', 0) | float(0) + jour.valeur) | round(4)
+          if valide else none,
+      historique_complet=complet, couverture=couverture,
+      periode_debut=(today_at() - timedelta(days=jours - 1)).isoformat(),
+      periode_fin=now().isoformat(), actualise_le=m.get('actualise_le'),
+      age_historique_minutes=(age / 60) | round(1) if m.get('actualise_le') else none,
+      heures_historique_couvertes=historique.get('heures_couvertes', 0),
+      heures_historique_attendues=historique.get('heures_attendues', 0))) %}
+{%- endmacro %}

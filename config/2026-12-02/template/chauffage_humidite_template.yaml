@@ -1,0 +1,344 @@
+################################################################################
+### Chauffage by C. — Hors-gel / humidité — MELL-014 — 2026-11-29
+### Paramètres communs, puis réglages par PIÈCE.
+### Dérivé du générateur historique ; plafonds Tempo/EcoWatt et libellé factorisés.
+################################################################################
+
+# !include_dir_merge_list template/ : ce fichier est une liste.
+# Dépend de custom_templates/chauffage_humidite.jinja (à copier également).
+# Variables = seulement constantes et IDs : les états sont lus dans la macro.
+# Horodatage HA last_reported : peut rester figé malgré des rapports radio identiques.
+# Aucun témoin ni composant MELL-006 utilisé par cette solution simple.
+# now() fait contrôler la péremption chaque minute même sans nouvelle mesure.
+# Température : 12 h ; humidité : 24 h pour tolérer les longues périodes stables.
+# Un seuil à 0 désactive l'âge de cette mesure seulement, pas ses autres contrôles.
+# Garçonnière : mêmes sondes que l'Atelier, comme le TPI actuel.
+# Boîtes / Couloir Etg : calcul préparé ; aucun TPI correspondant dans l'export.
+
+- variables:
+    age_max_temperature_heures: 12
+    age_max_humidite_heures: 24
+  sensor:
+
+    # Chambre Ss-sol
+    - &consigne_humidite_commune
+      device_class: temperature
+      unit_of_measurement: °C
+      icon: mdi:water-thermometer
+      state: >-
+        {% from 'chauffage_humidite.jinja' import calcul_humidite %}
+        {% set calcul = calcul_humidite | as_function %}
+        {% set resultat = calcul(piece, temperature_source, humidite_source, age_max_temperature_heures, age_max_humidite_heures=age_max_humidite_heures) %}
+        {{ resultat.consigne }}
+      attributes:
+        calcul_valide: >-
+          {% from 'chauffage_humidite.jinja' import calcul_humidite %}
+          {{ (calcul_humidite | as_function)(piece, temperature_source, humidite_source, age_max_temperature_heures, age_max_humidite_heures=age_max_humidite_heures).calcul_valide }}
+        temperature_min: >-
+          {{ states('input_number.radiateur_' ~ piece ~ '_temperature_hors_gel') | float(8) }}
+        humidite_max: >-
+          {{ states('input_number.radiateur_' ~ piece ~ '_humidite_max') | float(55) }}
+        temperature_max: >-
+          {% from 'chauffage_humidite.jinja' import plafond_humidite %}
+          {{ (plafond_humidite | as_function)(piece).temperature_max }}
+        temperature_max_reglee: >-
+          {% from 'chauffage_humidite.jinja' import plafond_humidite %}
+          {{ (plafond_humidite | as_function)(piece).temperature_max_reglee }}
+        tempo_reduction: >-
+          {% from 'chauffage_humidite.jinja' import plafond_humidite %}
+          {{ (plafond_humidite | as_function)(piece).tempo_reduction }}
+        tempo_reduction_appliquee: >-
+          {% from 'chauffage_humidite.jinja' import plafond_humidite %}
+          {{ (plafond_humidite | as_function)(piece).tempo_reduction_appliquee }}
+        tempo_plancher_atteint: >-
+          {% from 'chauffage_humidite.jinja' import plafond_humidite %}
+          {{ (plafond_humidite | as_function)(piece).tempo_plancher_atteint }}
+        temperature_max_apres_tempo: >-
+          {% from 'chauffage_humidite.jinja' import plafond_humidite %}
+          {{ (plafond_humidite | as_function)(piece).temperature_max_apres_tempo }}
+        ecowatt_reduction: >-
+          {% from 'chauffage_humidite.jinja' import plafond_humidite %}
+          {{ (plafond_humidite | as_function)(piece).ecowatt_reduction }}
+        ecowatt_reduction_appliquee: >-
+          {% from 'chauffage_humidite.jinja' import plafond_humidite %}
+          {{ (plafond_humidite | as_function)(piece).ecowatt_reduction_appliquee }}
+        ecowatt_plancher_atteint: >-
+          {% from 'chauffage_humidite.jinja' import plafond_humidite %}
+          {{ (plafond_humidite | as_function)(piece).ecowatt_plancher_atteint }}
+        libelle_temperature_max: >-
+          {% from 'chauffage_humidite.jinja' import plafond_humidite %}
+          {{ (plafond_humidite | as_function)(piece).libelle_temperature_max }}
+        pilotage_humidite: >-
+          {{ is_state('input_boolean.radiateur_' ~ piece ~ '_pilotage_humidite', 'on') }}
+        diagnostic: >-
+          {% from 'chauffage_humidite.jinja' import calcul_humidite %}
+          {{ (calcul_humidite | as_function)(piece, temperature_source, humidite_source, age_max_temperature_heures, age_max_humidite_heures=age_max_humidite_heures).diagnostic }}
+        details: >-
+          {% from 'chauffage_humidite.jinja' import calcul_humidite %}
+          {{ (calcul_humidite | as_function)(piece, temperature_source, humidite_source, age_max_temperature_heures, age_max_humidite_heures=age_max_humidite_heures) }}
+      default_entity_id: sensor.radiateur_chambre_sssol_consigne_humidite
+      unique_id: radiateur_chambre_sssol_consigne_humidite
+      name: Chambre Ss-sol - Consigne humidité Hors-gel
+      variables:
+        piece: chambre_sssol
+        temperature_source: sensor.temperature_sonoff_chambre_sssol
+        humidite_source: sensor.temperature_sonoff_chambre_sssol_humidite
+
+    # Bureau
+    - <<: *consigne_humidite_commune
+      default_entity_id: sensor.radiateur_bureau_consigne_humidite
+      unique_id: radiateur_bureau_consigne_humidite
+      name: Bureau - Consigne humidité Hors-gel
+      variables:
+        piece: bureau
+        temperature_source: sensor.temperature_sonoff_bureau
+        humidite_source: sensor.temperature_sonoff_bureau_humidite
+
+    # Cuisine
+    - <<: *consigne_humidite_commune
+      default_entity_id: sensor.radiateur_cuisine_consigne_humidite
+      unique_id: radiateur_cuisine_consigne_humidite
+      name: Cuisine - Consigne humidité Hors-gel
+      variables:
+        piece: cuisine
+        temperature_source: sensor.temperature_sonoff_cuisine
+        humidite_source: sensor.temperature_sonoff_cuisine_humidite
+
+    # Salon
+    - <<: *consigne_humidite_commune
+      default_entity_id: sensor.radiateur_salon_consigne_humidite
+      unique_id: radiateur_salon_consigne_humidite
+      name: Salon - Consigne humidité Hors-gel
+      variables:
+        piece: salon
+        temperature_source: sensor.temperature_sonoff_salon
+        humidite_source: sensor.temperature_sonoff_salon_humidite
+
+    # SdB
+    - <<: *consigne_humidite_commune
+      default_entity_id: sensor.radiateur_sdb_consigne_humidite
+      unique_id: radiateur_sdb_consigne_humidite
+      name: SdB - Consigne humidité Hors-gel
+      variables:
+        piece: sdb
+        temperature_source: sensor.temperature_sonoff_sdb
+        humidite_source: sensor.temperature_sonoff_sdb_humidite
+
+    # Michel
+    - <<: *consigne_humidite_commune
+      default_entity_id: sensor.radiateur_michel_consigne_humidite
+      unique_id: radiateur_michel_consigne_humidite
+      name: Michel - Consigne humidité Hors-gel
+      variables:
+        piece: michel
+        temperature_source: sensor.temperature_sonoff_michel
+        humidite_source: sensor.temperature_sonoff_michel_humidite
+
+    # Voitures
+    - <<: *consigne_humidite_commune
+      default_entity_id: sensor.radiateur_voitures_consigne_humidite
+      unique_id: radiateur_voitures_consigne_humidite
+      name: Voitures - Consigne humidité Hors-gel
+      variables:
+        piece: voitures
+        temperature_source: sensor.temperature_sonoff_voitures
+        humidite_source: sensor.temperature_sonoff_voitures_humidite
+
+    # Couloir
+    - <<: *consigne_humidite_commune
+      default_entity_id: sensor.radiateur_couloir_consigne_humidite
+      unique_id: radiateur_couloir_consigne_humidite
+      name: Couloir - Consigne humidité Hors-gel
+      variables:
+        piece: couloir
+        temperature_source: sensor.temperature_sonoff_couloir
+        humidite_source: sensor.temperature_sonoff_couloir_humidite
+
+    # Atelier
+    - <<: *consigne_humidite_commune
+      default_entity_id: sensor.radiateur_atelier_consigne_humidite
+      unique_id: radiateur_atelier_consigne_humidite
+      name: Atelier - Consigne humidité Hors-gel
+      variables:
+        piece: atelier
+        temperature_source: sensor.temperature_sonoff_atelier
+        humidite_source: sensor.temperature_sonoff_atelier_humidite
+
+    # Garçonnière
+    - <<: *consigne_humidite_commune
+      default_entity_id: sensor.radiateur_garconniere_consigne_humidite
+      unique_id: radiateur_garconniere_consigne_humidite
+      name: Garçonnière - Consigne humidité Hors-gel
+      variables:
+        piece: garconniere
+        temperature_source: sensor.temperature_sonoff_atelier
+        humidite_source: sensor.temperature_sonoff_atelier_humidite
+
+    # Telmo
+    - <<: *consigne_humidite_commune
+      default_entity_id: sensor.radiateur_telmo_consigne_humidite
+      unique_id: radiateur_telmo_consigne_humidite
+      name: Telmo - Consigne humidité Hors-gel
+      variables:
+        piece: telmo
+        temperature_source: sensor.temperature_sonoff_telmo
+        humidite_source: sensor.temperature_sonoff_telmo_humidite
+
+    # SdB Etg
+    - <<: *consigne_humidite_commune
+      default_entity_id: sensor.radiateur_sdb_etg_consigne_humidite
+      unique_id: radiateur_sdb_etg_consigne_humidite
+      name: SdB Etg - Consigne humidité Hors-gel
+      variables:
+        piece: sdb_etg
+        temperature_source: sensor.temperature_sonoff_sdb_etg
+        humidite_source: sensor.temperature_sonoff_sdb_etg_humidite
+
+    # Boîtes
+    - <<: *consigne_humidite_commune
+      default_entity_id: sensor.radiateur_boites_consigne_humidite
+      unique_id: radiateur_boites_consigne_humidite
+      name: Boîtes - Consigne humidité Hors-gel
+      variables:
+        piece: boites
+        temperature_source: sensor.temperature_sonoff_boites
+        humidite_source: sensor.temperature_sonoff_boites_humidite
+
+    # Couloir Etg
+    - <<: *consigne_humidite_commune
+      default_entity_id: sensor.radiateur_couloir_etg_consigne_humidite
+      unique_id: radiateur_couloir_etg_consigne_humidite
+      name: Couloir Etg - Consigne humidité Hors-gel
+      variables:
+        piece: couloir_etg
+        temperature_source: sensor.temperature_sonoff_couloir_etg
+        humidite_source: sensor.temperature_sonoff_couloir_etg_humidite
+
+  binary_sensor:
+    # Violet = correction effectivement retenue dans la chaîne de consignes.
+    # Ce statut n'indique pas que le radiateur est en train de consommer.
+    # Fenêtres/TPI conservent leur priorité et peuvent suspendre la chauffe.
+
+    # Chambre Ss-sol
+    - &correction_humidite_commune
+      icon: mdi:water-thermometer
+      state: >-
+        {% set capteur = 'sensor.radiateur_' ~ piece ~ '_consigne_humidite' %}
+        {% set minimum = states('input_number.radiateur_' ~ piece ~ '_temperature_hors_gel') | float(8) %}
+        {% set base = states('input_number.radiateur_' ~ piece ~ '_consigne') %}
+        {% set finale = states('input_number.radiateur_' ~ piece ~ '_consigne_finale') %}
+        {{ is_state('input_select.radiateur_' ~ piece ~ '_mode', 'Hors-gel')
+           and is_state('input_boolean.radiateur_' ~ piece ~ '_pilotage_humidite', 'on')
+           and state_attr(capteur, 'calcul_valide') == true
+           and is_number(base) and is_number(finale)
+           and base | float > minimum
+           and ((finale | float - base | float) | abs) < 0.01 }}
+      default_entity_id: binary_sensor.radiateur_chambre_sssol_correction_humidite_active
+      unique_id: radiateur_chambre_sssol_correction_humidite_active
+      name: Chambre Ss-sol - Correction humidité active
+      variables:
+        piece: chambre_sssol
+
+    # Bureau
+    - <<: *correction_humidite_commune
+      default_entity_id: binary_sensor.radiateur_bureau_correction_humidite_active
+      unique_id: radiateur_bureau_correction_humidite_active
+      name: Bureau - Correction humidité active
+      variables:
+        piece: bureau
+
+    # Cuisine
+    - <<: *correction_humidite_commune
+      default_entity_id: binary_sensor.radiateur_cuisine_correction_humidite_active
+      unique_id: radiateur_cuisine_correction_humidite_active
+      name: Cuisine - Correction humidité active
+      variables:
+        piece: cuisine
+
+    # Salon
+    - <<: *correction_humidite_commune
+      default_entity_id: binary_sensor.radiateur_salon_correction_humidite_active
+      unique_id: radiateur_salon_correction_humidite_active
+      name: Salon - Correction humidité active
+      variables:
+        piece: salon
+
+    # SdB
+    - <<: *correction_humidite_commune
+      default_entity_id: binary_sensor.radiateur_sdb_correction_humidite_active
+      unique_id: radiateur_sdb_correction_humidite_active
+      name: SdB - Correction humidité active
+      variables:
+        piece: sdb
+
+    # Michel
+    - <<: *correction_humidite_commune
+      default_entity_id: binary_sensor.radiateur_michel_correction_humidite_active
+      unique_id: radiateur_michel_correction_humidite_active
+      name: Michel - Correction humidité active
+      variables:
+        piece: michel
+
+    # Voitures
+    - <<: *correction_humidite_commune
+      default_entity_id: binary_sensor.radiateur_voitures_correction_humidite_active
+      unique_id: radiateur_voitures_correction_humidite_active
+      name: Voitures - Correction humidité active
+      variables:
+        piece: voitures
+
+    # Couloir
+    - <<: *correction_humidite_commune
+      default_entity_id: binary_sensor.radiateur_couloir_correction_humidite_active
+      unique_id: radiateur_couloir_correction_humidite_active
+      name: Couloir - Correction humidité active
+      variables:
+        piece: couloir
+
+    # Atelier
+    - <<: *correction_humidite_commune
+      default_entity_id: binary_sensor.radiateur_atelier_correction_humidite_active
+      unique_id: radiateur_atelier_correction_humidite_active
+      name: Atelier - Correction humidité active
+      variables:
+        piece: atelier
+
+    # Garçonnière
+    - <<: *correction_humidite_commune
+      default_entity_id: binary_sensor.radiateur_garconniere_correction_humidite_active
+      unique_id: radiateur_garconniere_correction_humidite_active
+      name: Garçonnière - Correction humidité active
+      variables:
+        piece: garconniere
+
+    # Telmo
+    - <<: *correction_humidite_commune
+      default_entity_id: binary_sensor.radiateur_telmo_correction_humidite_active
+      unique_id: radiateur_telmo_correction_humidite_active
+      name: Telmo - Correction humidité active
+      variables:
+        piece: telmo
+
+    # SdB Etg
+    - <<: *correction_humidite_commune
+      default_entity_id: binary_sensor.radiateur_sdb_etg_correction_humidite_active
+      unique_id: radiateur_sdb_etg_correction_humidite_active
+      name: SdB Etg - Correction humidité active
+      variables:
+        piece: sdb_etg
+
+    # Boîtes
+    - <<: *correction_humidite_commune
+      default_entity_id: binary_sensor.radiateur_boites_correction_humidite_active
+      unique_id: radiateur_boites_correction_humidite_active
+      name: Boîtes - Correction humidité active
+      variables:
+        piece: boites
+
+    # Couloir Etg
+    - <<: *correction_humidite_commune
+      default_entity_id: binary_sensor.radiateur_couloir_etg_correction_humidite_active
+      unique_id: radiateur_couloir_etg_correction_humidite_active
+      name: Couloir Etg - Correction humidité active
+      variables:
+        piece: couloir_etg

@@ -1,0 +1,113 @@
+################################################################################
+### MELL-011 — ADAPTATEUR My EcoWatt by RTE 0.10.4
+### template: !include_dir_merge_list template/
+################################################################################
+# Ne pas analyser les libellés traduits de l'intégration : level_code est stable.
+# 0 = heures vertueuses ; 1 = situation normale ; 2 = orange ; 3 = rouge.
+# Le maximum journalier sert à l'affichage, jamais à commander les radiateurs.
+# Les microsecondes conservées par l'intégration sont retirées aux bornes.
+# GenerationFichier est la publication d'une prévision, pas un heartbeat horaire.
+# Une prévision ancienne reste recevable si sa période couvre réellement maintenant.
+# Sa date doit cependant être présente, avec fuseau, et ne pas venir du futur
+# (tolérance de 60 s). Aucun âge maximal n'est appliqué aux prévisions publiées.
+# Le calendrier 0.10.4 ne renseigne pas correctement event : ne pas utiliser son
+# état off/on comme preuve de présence ou d'absence de tension nationale.
+- trigger:
+    - platform: state
+      entity_id:
+        - sensor.exterieur_ecowatt_rte_ecowatt_level_now
+        - sensor.exterieur_ecowatt_rte_ecowatt_level_today
+    - platform: homeassistant
+      event: start
+    - platform: time_pattern
+      minutes: "*"
+      seconds: "0"
+  action:
+    - variables:
+        _sources:
+          courant: sensor.exterieur_ecowatt_rte_ecowatt_level_now
+          jour: sensor.exterieur_ecowatt_rte_ecowatt_level_today
+        _signaux: >-
+          {% set resultat = namespace(valeur={}) %}
+          {% for type, entite in _sources.items() %}
+            {% set debut = as_datetime(state_attr(entite, 'period_start'), none) %}
+            {% set fin = as_datetime(state_attr(entite, 'period_end'), none) %}
+            {% set generation = as_datetime(state_attr(entite, 'generation_time'), none) %}
+            {% set debut = debut.replace(microsecond=0) if debut is not none else none %}
+            {% set fin = fin.replace(microsecond=0) if fin is not none else none %}
+            {% set generation = generation.replace(microsecond=0) if generation is not none else none %}
+            {% set code_brut = state_attr(entite, 'level_code') | string %}
+            {% set code = code_brut | int(-1) if code_brut in ['0', '1', '2', '3'] else -1 %}
+            {% set source_ok = states(entite) not in ['unknown', 'unavailable', 'none', ''] %}
+            {% set generation_ok = generation is not none and generation.tzinfo is not none
+                and 0 < as_timestamp(generation, 0) <= as_timestamp(now()) + 60 %}
+            {% set debut_ts = as_timestamp(debut, 0) %}
+            {% set fin_ts = as_timestamp(fin, 0) %}
+            {% set duree = fin_ts - debut_ts %}
+            {% set periode_ok = debut is not none and fin is not none
+                and debut.tzinfo is not none and fin.tzinfo is not none
+                and debut.minute == 0 and debut.second == 0
+                and fin.minute == 0 and fin.second == 0
+                and (3599 <= duree <= 3601 if type == 'courant' else
+                  (82800 <= duree <= 90000 and as_local(debut).hour == 0
+                    and as_local(fin).hour == 0
+                    and as_local(debut).date() == now().date()
+                    and as_local(fin).date() == now().date() + timedelta(days=1))) %}
+            {% set valide = source_ok and code in [0, 1, 2, 3] and generation_ok and periode_ok
+                and debut_ts <= as_timestamp(now()) < fin_ts %}
+            {% set raison = 'ok' if valide else
+                ('source indisponible' if not source_ok else
+                 ('niveau inconnu' if code == -1 else
+                  ('publication invalide ou future' if not generation_ok else
+                   ('période invalide' if not periode_ok else
+                    ('période future' if as_timestamp(now()) < debut_ts else 'période expirée'))))) %}
+            {% set valeur = dict(valide=valide, level_code=code if valide else -1,
+                etat={0:'Vert', 1:'Normal', 2:'Orange', 3:'Rouge'}[code] if valide else 'Indisponible',
+                source=entite, raison=raison,
+                period_start=debut.isoformat() if debut is not none else none,
+                period_end=fin.isoformat() if fin is not none else none,
+                generation_time=generation.isoformat() if generation is not none else none) %}
+            {% set resultat.valeur = dict(resultat.valeur, **{type: valeur}) %}
+          {% endfor %}
+          {{ resultat.valeur }}
+  sensor:
+    - name: EcoWatt signal courant
+      unique_id: ecowatt_signal_courant
+      default_entity_id: sensor.ecowatt_signal_courant
+      state: "{{ _signaux.courant.etat }}"
+      icon: "{{ 'mdi:transmission-tower-off' if not _signaux.courant.valide else 'mdi:transmission-tower' }}"
+      attributes:
+        level_code: "{{ _signaux.courant.level_code }}"
+        valide: "{{ _signaux.courant.valide }}"
+        period_start: "{{ _signaux.courant.period_start }}"
+        period_end: "{{ _signaux.courant.period_end }}"
+        generation_time: "{{ _signaux.courant.generation_time }}"
+        source: "{{ _signaux.courant.source }}"
+        raison: "{{ _signaux.courant.raison }}"
+        signification: &description_courante >-
+          {{ {0: 'Heure vertueuse : privilégier le report de ses usages vers ce créneau',
+              1: 'Situation normale, sans signal de tension',
+              2: 'Réseau électrique tendu, éco-gestes bienvenus',
+              3: 'Réseau très tendu : coupures évitables si la consommation baisse'}
+              .get(_signaux.courant.level_code, 'Signal horaire indisponible ou périmé') }}
+        description: *description_courante
+    - name: EcoWatt signal jour
+      unique_id: ecowatt_signal_jour
+      default_entity_id: sensor.ecowatt_signal_jour
+      state: "{{ _signaux.jour.etat }}"
+      icon: mdi:calendar-today
+      attributes:
+        level_code: "{{ _signaux.jour.level_code }}"
+        valide: "{{ _signaux.jour.valide }}"
+        period_start: "{{ _signaux.jour.period_start }}"
+        period_end: "{{ _signaux.jour.period_end }}"
+        generation_time: "{{ _signaux.jour.generation_time }}"
+        source: "{{ _signaux.jour.source }}"
+        raison: "{{ _signaux.jour.raison }}"
+        description: >-
+          {{ {0: 'Journée composée d’heures vertueuses',
+              1: 'Pas de tension prévue sur la journée',
+              2: 'Au moins une heure de tension Orange prévue sur la journée',
+              3: 'Au moins une heure de forte tension Rouge prévue sur la journée'}
+              .get(_signaux.jour.level_code, 'Prévision journalière indisponible ou périmée') }}
+        usage: "Maximum du jour ; les corrections suivent uniquement le signal courant"

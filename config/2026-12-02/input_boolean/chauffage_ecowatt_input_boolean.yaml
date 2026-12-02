@@ -1,0 +1,163 @@
+# MELL-011 — Réglages EcoWatt : restore_state, aucun initial qui écrase les choix au reboot.
+# Initialisation unique par chauffage_ecowatt_initialisation.yaml.
+
+ecowatt_global_actif:
+  name: Gestion correction Auto EcoWatt RTE globale
+  icon: mdi:transmission-tower
+ecowatt_chauffage_initialise:
+  name: EcoWatt - Réglages chauffage initialisés
+  icon: mdi:check-circle
+
+# Chambre Ss-Sol
+radiateur_chambre_sssol_ecowatt_actif:
+  name: "Chambre Ss-Sol - Correction EcoWatt RTE"
+  icon: mdi:transmission-tower
+radiateur_chambre_sssol_ecowatt_limite_orange:
+  name: "Chambre Ss-Sol - Limiter la durée Orange"
+  icon: mdi:timer-outline
+radiateur_chambre_sssol_ecowatt_limite_rouge:
+  name: "Chambre Ss-Sol - Limiter la durée Rouge"
+  icon: mdi:timer-outline
+
+# Bureau
+radiateur_bureau_ecowatt_actif:
+  name: "Bureau - Correction EcoWatt RTE"
+  icon: mdi:transmission-tower
+radiateur_bureau_ecowatt_limite_orange:
+  name: "Bureau - Limiter la durée Orange"
+  icon: mdi:timer-outline
+radiateur_bureau_ecowatt_limite_rouge:
+  name: "Bureau - Limiter la durée Rouge"
+  icon: mdi:timer-outline
+
+# Cuisine
+radiateur_cuisine_ecowatt_actif:
+  name: "Cuisine - Correction EcoWatt RTE"
+  icon: mdi:transmission-tower
+radiateur_cuisine_ecowatt_limite_orange:
+  name: "Cuisine - Limiter la durée Orange"
+  icon: mdi:timer-outline
+radiateur_cuisine_ecowatt_limite_rouge:
+  name: "Cuisine - Limiter la durée Rouge"
+  icon: mdi:timer-outline
+
+# Salon
+radiateur_salon_ecowatt_actif:
+  name: "Salon - Correction EcoWatt RTE"
+  icon: mdi:transmission-tower
+radiateur_salon_ecowatt_limite_orange:
+  name: "Salon - Limiter la durée Orange"
+  icon: mdi:timer-outline
+radiateur_salon_ecowatt_limite_rouge:
+  name: "Salon - Limiter la durée Rouge"
+  icon: mdi:timer-outline
+
+# SdB
+radiateur_sdb_ecowatt_actif:
+  name: "SdB - Correction EcoWatt RTE"
+  icon: mdi:transmission-tower
+radiateur_sdb_ecowatt_limite_orange:
+  name: "SdB - Limiter la durée Orange"
+  icon: mdi:timer-outline
+radiateur_sdb_ecowatt_limite_rouge:
+  name: "SdB - Limiter la durée Rouge"
+  icon: mdi:timer-outline
+
+# Michel
+radiateur_michel_ecowatt_actif:
+  name: "Michel - Correction EcoWatt RTE"
+  icon: mdi:transmission-tower
+radiateur_michel_ecowatt_limite_orange:
+  name: "Michel - Limiter la durée Orange"
+  icon: mdi:timer-outline
+radiateur_michel_ecowatt_limite_rouge:
+  name: "Michel - Limiter la durée Rouge"
+  icon: mdi:timer-outline
+
+# Voitures
+radiateur_voitures_ecowatt_actif:
+  name: "Voitures - Correction EcoWatt RTE"
+  icon: mdi:transmission-tower
+radiateur_voitures_ecowatt_limite_orange:
+  name: "Voitures - Limiter la durée Orange"
+  icon: mdi:timer-outline
+radiateur_voitures_ecowatt_limite_rouge:
+  name: "Voitures - Limiter la durée Rouge"
+  icon: mdi:timer-outline
+
+# Couloir
+radiateur_couloir_ecowatt_actif:
+  name: "Couloir - Correction EcoWatt RTE"
+  icon: mdi:transmission-tower
+radiateur_couloir_ecowatt_limite_orange:
+  name: "Couloir - Limiter la durée Orange"
+  icon: mdi:timer-outline
+radiateur_couloir_ecowatt_limite_rouge:
+  name: "Couloir - Limiter la durée Rouge"
+  icon: mdi:timer-outline
+
+# Atelier
+radiateur_atelier_ecowatt_actif:
+  name: "Atelier - Correction EcoWatt RTE"
+  icon: mdi:transmission-tower
+radiateur_atelier_ecowatt_limite_orange:
+  name: "Atelier - Limiter la durée Orange"
+  icon: mdi:timer-outline
+radiateur_atelier_ecowatt_limite_rouge:
+  name: "Atelier - Limiter la durée Rouge"
+  icon: mdi:timer-outline
+
+# Garçonnière
+radiateur_garconniere_ecowatt_actif:
+  name: "Garçonnière - Correction EcoWatt RTE"
+  icon: mdi:transmission-tower
+radiateur_garconniere_ecowatt_limite_orange:
+  name: "Garçonnière - Limiter la durée Orange"
+  icon: mdi:timer-outline
+radiateur_garconniere_ecowatt_limite_rouge:
+  name: "Garçonnière - Limiter la durée Rouge"
+  icon: mdi:timer-outline
+
+# Telmo
+radiateur_telmo_ecowatt_actif:
+  name: "Telmo - Correction EcoWatt RTE"
+  icon: mdi:transmission-tower
+radiateur_telmo_ecowatt_limite_orange:
+  name: "Telmo - Limiter la durée Orange"
+  icon: mdi:timer-outline
+radiateur_telmo_ecowatt_limite_rouge:
+  name: "Telmo - Limiter la durée Rouge"
+  icon: mdi:timer-outline
+
+# SdB Etg
+radiateur_sdb_etg_ecowatt_actif:
+  name: "SdB Etg - Correction EcoWatt RTE"
+  icon: mdi:transmission-tower
+radiateur_sdb_etg_ecowatt_limite_orange:
+  name: "SdB Etg - Limiter la durée Orange"
+  icon: mdi:timer-outline
+radiateur_sdb_etg_ecowatt_limite_rouge:
+  name: "SdB Etg - Limiter la durée Rouge"
+  icon: mdi:timer-outline
+
+# Boîtes — préparé, aucun relais/automation
+radiateur_boites_ecowatt_actif:
+  name: "Boîtes - Correction EcoWatt RTE"
+  icon: mdi:transmission-tower
+radiateur_boites_ecowatt_limite_orange:
+  name: "Boîtes - Limiter la durée Orange"
+  icon: mdi:timer-outline
+radiateur_boites_ecowatt_limite_rouge:
+  name: "Boîtes - Limiter la durée Rouge"
+  icon: mdi:timer-outline
+
+# Couloir Etg — préparé, aucun relais/automation
+radiateur_couloir_etg_ecowatt_actif:
+  name: "Couloir Etg - Correction EcoWatt RTE"
+  icon: mdi:transmission-tower
+radiateur_couloir_etg_ecowatt_limite_orange:
+  name: "Couloir Etg - Limiter la durée Orange"
+  icon: mdi:timer-outline
+radiateur_couloir_etg_ecowatt_limite_rouge:
+  name: "Couloir Etg - Limiter la durée Rouge"
+  icon: mdi:timer-outline

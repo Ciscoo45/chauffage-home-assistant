@@ -1,0 +1,212 @@
+# MELL-011 — EcoWatt RTE — 2026-11-27
+# Une seule fois. Sans initial, tous les choix sont restaurés aux redémarrages suivants.
+# Le switch GLOBAL reste OFF au premier chargement ; activation volontaire après vérification.
+- id: mell011_ecowatt_chauffage_initialisation
+  alias: EcoWatt - Initialisation unique des réglages chauffage
+  trigger:
+  - platform: homeassistant
+    event: start
+  - platform: event
+    event_type: automation_reloaded
+  - platform: time_pattern
+    minutes: /1
+  condition:
+  - condition: state
+    entity_id: input_boolean.ecowatt_chauffage_initialise
+    state: 'off'
+  - condition: template
+    value_template: '{% set ns = namespace(ok=true) %}{% for ent in [''input_boolean.radiateur_chambre_sssol_ecowatt_actif'',
+      ''input_boolean.radiateur_chambre_sssol_ecowatt_limite_orange'', ''input_boolean.radiateur_chambre_sssol_ecowatt_limite_rouge'',
+      ''input_boolean.radiateur_bureau_ecowatt_actif'', ''input_boolean.radiateur_bureau_ecowatt_limite_orange'',
+      ''input_boolean.radiateur_bureau_ecowatt_limite_rouge'', ''input_boolean.radiateur_cuisine_ecowatt_actif'',
+      ''input_boolean.radiateur_cuisine_ecowatt_limite_orange'', ''input_boolean.radiateur_cuisine_ecowatt_limite_rouge'',
+      ''input_boolean.radiateur_salon_ecowatt_actif'', ''input_boolean.radiateur_salon_ecowatt_limite_orange'',
+      ''input_boolean.radiateur_salon_ecowatt_limite_rouge'', ''input_boolean.radiateur_sdb_ecowatt_actif'', ''input_boolean.radiateur_sdb_ecowatt_limite_orange'',
+      ''input_boolean.radiateur_sdb_ecowatt_limite_rouge'', ''input_boolean.radiateur_michel_ecowatt_actif'', ''input_boolean.radiateur_michel_ecowatt_limite_orange'',
+      ''input_boolean.radiateur_michel_ecowatt_limite_rouge'', ''input_boolean.radiateur_voitures_ecowatt_actif'',
+      ''input_boolean.radiateur_voitures_ecowatt_limite_orange'', ''input_boolean.radiateur_voitures_ecowatt_limite_rouge'',
+      ''input_boolean.radiateur_couloir_ecowatt_actif'', ''input_boolean.radiateur_couloir_ecowatt_limite_orange'',
+      ''input_boolean.radiateur_couloir_ecowatt_limite_rouge'', ''input_boolean.radiateur_atelier_ecowatt_actif'',
+      ''input_boolean.radiateur_atelier_ecowatt_limite_orange'', ''input_boolean.radiateur_atelier_ecowatt_limite_rouge'',
+      ''input_boolean.radiateur_garconniere_ecowatt_actif'', ''input_boolean.radiateur_garconniere_ecowatt_limite_orange'',
+      ''input_boolean.radiateur_garconniere_ecowatt_limite_rouge'', ''input_boolean.radiateur_telmo_ecowatt_actif'',
+      ''input_boolean.radiateur_telmo_ecowatt_limite_orange'', ''input_boolean.radiateur_telmo_ecowatt_limite_rouge'',
+      ''input_boolean.radiateur_sdb_etg_ecowatt_actif'', ''input_boolean.radiateur_sdb_etg_ecowatt_limite_orange'',
+      ''input_boolean.radiateur_sdb_etg_ecowatt_limite_rouge'', ''input_boolean.radiateur_boites_ecowatt_actif'',
+      ''input_boolean.radiateur_boites_ecowatt_limite_orange'', ''input_boolean.radiateur_boites_ecowatt_limite_rouge'',
+      ''input_boolean.radiateur_couloir_etg_ecowatt_actif'', ''input_boolean.radiateur_couloir_etg_ecowatt_limite_orange'',
+      ''input_boolean.radiateur_couloir_etg_ecowatt_limite_rouge'', ''input_number.radiateur_chambre_sssol_reduction_ecowatt_orange'',
+      ''input_number.radiateur_chambre_sssol_reduction_ecowatt_rouge'', ''input_number.radiateur_chambre_sssol_ecowatt_duree_orange'',
+      ''input_number.radiateur_chambre_sssol_ecowatt_duree_rouge'', ''input_number.radiateur_bureau_reduction_ecowatt_orange'',
+      ''input_number.radiateur_bureau_reduction_ecowatt_rouge'', ''input_number.radiateur_bureau_ecowatt_duree_orange'',
+      ''input_number.radiateur_bureau_ecowatt_duree_rouge'', ''input_number.radiateur_cuisine_reduction_ecowatt_orange'',
+      ''input_number.radiateur_cuisine_reduction_ecowatt_rouge'', ''input_number.radiateur_cuisine_ecowatt_duree_orange'',
+      ''input_number.radiateur_cuisine_ecowatt_duree_rouge'', ''input_number.radiateur_salon_reduction_ecowatt_orange'',
+      ''input_number.radiateur_salon_reduction_ecowatt_rouge'', ''input_number.radiateur_salon_ecowatt_duree_orange'',
+      ''input_number.radiateur_salon_ecowatt_duree_rouge'', ''input_number.radiateur_sdb_reduction_ecowatt_orange'',
+      ''input_number.radiateur_sdb_reduction_ecowatt_rouge'', ''input_number.radiateur_sdb_ecowatt_duree_orange'',
+      ''input_number.radiateur_sdb_ecowatt_duree_rouge'', ''input_number.radiateur_michel_reduction_ecowatt_orange'',
+      ''input_number.radiateur_michel_reduction_ecowatt_rouge'', ''input_number.radiateur_michel_ecowatt_duree_orange'',
+      ''input_number.radiateur_michel_ecowatt_duree_rouge'', ''input_number.radiateur_voitures_reduction_ecowatt_orange'',
+      ''input_number.radiateur_voitures_reduction_ecowatt_rouge'', ''input_number.radiateur_voitures_ecowatt_duree_orange'',
+      ''input_number.radiateur_voitures_ecowatt_duree_rouge'', ''input_number.radiateur_couloir_reduction_ecowatt_orange'',
+      ''input_number.radiateur_couloir_reduction_ecowatt_rouge'', ''input_number.radiateur_couloir_ecowatt_duree_orange'',
+      ''input_number.radiateur_couloir_ecowatt_duree_rouge'', ''input_number.radiateur_atelier_reduction_ecowatt_orange'',
+      ''input_number.radiateur_atelier_reduction_ecowatt_rouge'', ''input_number.radiateur_atelier_ecowatt_duree_orange'',
+      ''input_number.radiateur_atelier_ecowatt_duree_rouge'', ''input_number.radiateur_garconniere_reduction_ecowatt_orange'',
+      ''input_number.radiateur_garconniere_reduction_ecowatt_rouge'', ''input_number.radiateur_garconniere_ecowatt_duree_orange'',
+      ''input_number.radiateur_garconniere_ecowatt_duree_rouge'', ''input_number.radiateur_telmo_reduction_ecowatt_orange'',
+      ''input_number.radiateur_telmo_reduction_ecowatt_rouge'', ''input_number.radiateur_telmo_ecowatt_duree_orange'',
+      ''input_number.radiateur_telmo_ecowatt_duree_rouge'', ''input_number.radiateur_sdb_etg_reduction_ecowatt_orange'',
+      ''input_number.radiateur_sdb_etg_reduction_ecowatt_rouge'', ''input_number.radiateur_sdb_etg_ecowatt_duree_orange'',
+      ''input_number.radiateur_sdb_etg_ecowatt_duree_rouge'', ''input_number.radiateur_boites_reduction_ecowatt_orange'',
+      ''input_number.radiateur_boites_reduction_ecowatt_rouge'', ''input_number.radiateur_boites_ecowatt_duree_orange'',
+      ''input_number.radiateur_boites_ecowatt_duree_rouge'', ''input_number.radiateur_couloir_etg_reduction_ecowatt_orange'',
+      ''input_number.radiateur_couloir_etg_reduction_ecowatt_rouge'', ''input_number.radiateur_couloir_etg_ecowatt_duree_orange'',
+      ''input_number.radiateur_couloir_etg_ecowatt_duree_rouge''] %}{% if states(ent) in [''unknown'', ''unavailable'']
+      %}{% set ns.ok=false %}{% endif %}{% endfor %}{{ ns.ok }}'
+  action:
+  - action: input_text.set_value
+    target:
+      entity_id:
+      - input_text.radiateur_chambre_sssol_ecowatt_memoire
+      - input_text.radiateur_bureau_ecowatt_memoire
+      - input_text.radiateur_cuisine_ecowatt_memoire
+      - input_text.radiateur_salon_ecowatt_memoire
+      - input_text.radiateur_sdb_ecowatt_memoire
+      - input_text.radiateur_michel_ecowatt_memoire
+      - input_text.radiateur_voitures_ecowatt_memoire
+      - input_text.radiateur_couloir_ecowatt_memoire
+      - input_text.radiateur_atelier_ecowatt_memoire
+      - input_text.radiateur_garconniere_ecowatt_memoire
+      - input_text.radiateur_telmo_ecowatt_memoire
+      - input_text.radiateur_sdb_etg_ecowatt_memoire
+      - input_text.radiateur_boites_ecowatt_memoire
+      - input_text.radiateur_couloir_etg_ecowatt_memoire
+    data:
+      value: E1:{}
+  - action: input_boolean.turn_on
+    target:
+      entity_id:
+      - input_boolean.radiateur_chambre_sssol_ecowatt_actif
+      - input_boolean.radiateur_chambre_sssol_ecowatt_limite_orange
+      - input_boolean.radiateur_chambre_sssol_ecowatt_limite_rouge
+      - input_boolean.radiateur_bureau_ecowatt_actif
+      - input_boolean.radiateur_bureau_ecowatt_limite_orange
+      - input_boolean.radiateur_bureau_ecowatt_limite_rouge
+      - input_boolean.radiateur_cuisine_ecowatt_actif
+      - input_boolean.radiateur_cuisine_ecowatt_limite_orange
+      - input_boolean.radiateur_cuisine_ecowatt_limite_rouge
+      - input_boolean.radiateur_salon_ecowatt_actif
+      - input_boolean.radiateur_salon_ecowatt_limite_orange
+      - input_boolean.radiateur_salon_ecowatt_limite_rouge
+      - input_boolean.radiateur_sdb_ecowatt_actif
+      - input_boolean.radiateur_sdb_ecowatt_limite_orange
+      - input_boolean.radiateur_sdb_ecowatt_limite_rouge
+      - input_boolean.radiateur_michel_ecowatt_actif
+      - input_boolean.radiateur_michel_ecowatt_limite_orange
+      - input_boolean.radiateur_michel_ecowatt_limite_rouge
+      - input_boolean.radiateur_voitures_ecowatt_actif
+      - input_boolean.radiateur_voitures_ecowatt_limite_orange
+      - input_boolean.radiateur_voitures_ecowatt_limite_rouge
+      - input_boolean.radiateur_couloir_ecowatt_actif
+      - input_boolean.radiateur_couloir_ecowatt_limite_orange
+      - input_boolean.radiateur_couloir_ecowatt_limite_rouge
+      - input_boolean.radiateur_atelier_ecowatt_actif
+      - input_boolean.radiateur_atelier_ecowatt_limite_orange
+      - input_boolean.radiateur_atelier_ecowatt_limite_rouge
+      - input_boolean.radiateur_garconniere_ecowatt_actif
+      - input_boolean.radiateur_garconniere_ecowatt_limite_orange
+      - input_boolean.radiateur_garconniere_ecowatt_limite_rouge
+      - input_boolean.radiateur_telmo_ecowatt_actif
+      - input_boolean.radiateur_telmo_ecowatt_limite_orange
+      - input_boolean.radiateur_telmo_ecowatt_limite_rouge
+      - input_boolean.radiateur_sdb_etg_ecowatt_actif
+      - input_boolean.radiateur_sdb_etg_ecowatt_limite_orange
+      - input_boolean.radiateur_sdb_etg_ecowatt_limite_rouge
+      - input_boolean.radiateur_boites_ecowatt_actif
+      - input_boolean.radiateur_boites_ecowatt_limite_orange
+      - input_boolean.radiateur_boites_ecowatt_limite_rouge
+      - input_boolean.radiateur_couloir_etg_ecowatt_actif
+      - input_boolean.radiateur_couloir_etg_ecowatt_limite_orange
+      - input_boolean.radiateur_couloir_etg_ecowatt_limite_rouge
+  - action: input_number.set_value
+    target:
+      entity_id:
+      - input_number.radiateur_chambre_sssol_reduction_ecowatt_orange
+      - input_number.radiateur_bureau_reduction_ecowatt_orange
+      - input_number.radiateur_cuisine_reduction_ecowatt_orange
+      - input_number.radiateur_salon_reduction_ecowatt_orange
+      - input_number.radiateur_sdb_reduction_ecowatt_orange
+      - input_number.radiateur_michel_reduction_ecowatt_orange
+      - input_number.radiateur_voitures_reduction_ecowatt_orange
+      - input_number.radiateur_couloir_reduction_ecowatt_orange
+      - input_number.radiateur_atelier_reduction_ecowatt_orange
+      - input_number.radiateur_garconniere_reduction_ecowatt_orange
+      - input_number.radiateur_telmo_reduction_ecowatt_orange
+      - input_number.radiateur_sdb_etg_reduction_ecowatt_orange
+      - input_number.radiateur_boites_reduction_ecowatt_orange
+      - input_number.radiateur_couloir_etg_reduction_ecowatt_orange
+    data:
+      value: 1
+  - action: input_number.set_value
+    target:
+      entity_id:
+      - input_number.radiateur_chambre_sssol_reduction_ecowatt_rouge
+      - input_number.radiateur_bureau_reduction_ecowatt_rouge
+      - input_number.radiateur_cuisine_reduction_ecowatt_rouge
+      - input_number.radiateur_salon_reduction_ecowatt_rouge
+      - input_number.radiateur_sdb_reduction_ecowatt_rouge
+      - input_number.radiateur_michel_reduction_ecowatt_rouge
+      - input_number.radiateur_voitures_reduction_ecowatt_rouge
+      - input_number.radiateur_couloir_reduction_ecowatt_rouge
+      - input_number.radiateur_atelier_reduction_ecowatt_rouge
+      - input_number.radiateur_garconniere_reduction_ecowatt_rouge
+      - input_number.radiateur_telmo_reduction_ecowatt_rouge
+      - input_number.radiateur_sdb_etg_reduction_ecowatt_rouge
+      - input_number.radiateur_boites_reduction_ecowatt_rouge
+      - input_number.radiateur_couloir_etg_reduction_ecowatt_rouge
+    data:
+      value: 2
+  - action: input_number.set_value
+    target:
+      entity_id:
+      - input_number.radiateur_chambre_sssol_ecowatt_duree_orange
+      - input_number.radiateur_bureau_ecowatt_duree_orange
+      - input_number.radiateur_cuisine_ecowatt_duree_orange
+      - input_number.radiateur_salon_ecowatt_duree_orange
+      - input_number.radiateur_sdb_ecowatt_duree_orange
+      - input_number.radiateur_michel_ecowatt_duree_orange
+      - input_number.radiateur_voitures_ecowatt_duree_orange
+      - input_number.radiateur_couloir_ecowatt_duree_orange
+      - input_number.radiateur_atelier_ecowatt_duree_orange
+      - input_number.radiateur_garconniere_ecowatt_duree_orange
+      - input_number.radiateur_telmo_ecowatt_duree_orange
+      - input_number.radiateur_sdb_etg_ecowatt_duree_orange
+      - input_number.radiateur_boites_ecowatt_duree_orange
+      - input_number.radiateur_couloir_etg_ecowatt_duree_orange
+    data:
+      value: 60
+  - action: input_number.set_value
+    target:
+      entity_id:
+      - input_number.radiateur_chambre_sssol_ecowatt_duree_rouge
+      - input_number.radiateur_bureau_ecowatt_duree_rouge
+      - input_number.radiateur_cuisine_ecowatt_duree_rouge
+      - input_number.radiateur_salon_ecowatt_duree_rouge
+      - input_number.radiateur_sdb_ecowatt_duree_rouge
+      - input_number.radiateur_michel_ecowatt_duree_rouge
+      - input_number.radiateur_voitures_ecowatt_duree_rouge
+      - input_number.radiateur_couloir_ecowatt_duree_rouge
+      - input_number.radiateur_atelier_ecowatt_duree_rouge
+      - input_number.radiateur_garconniere_ecowatt_duree_rouge
+      - input_number.radiateur_telmo_ecowatt_duree_rouge
+      - input_number.radiateur_sdb_etg_ecowatt_duree_rouge
+      - input_number.radiateur_boites_ecowatt_duree_rouge
+      - input_number.radiateur_couloir_etg_ecowatt_duree_rouge
+    data:
+      value: 120
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.ecowatt_chauffage_initialise
+  mode: single

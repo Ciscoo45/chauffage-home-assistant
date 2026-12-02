@@ -1,0 +1,180 @@
+{# MELL-014 — EcoWatt v1.3. Calcul unique, sans commande de relais. #}
+{% macro _calcul_contexte(cfg, mem, autorise, returns) -%}
+  {% set ts = as_timestamp(now()) | int %}
+  {% set source_brute = states(cfg.source) %}
+  {% set source_valide = is_number(source_brute) and 0 <= source_brute | float <= 30 %}
+  {% set source = source_brute | float(0) if source_valide else 0 %}
+  {% set mode = states(cfg.mode) %}
+  {% set boost = is_state(cfg.boost, 'on') %}
+  {% set signal = states(cfg.signal) %}
+  {% set periode_debut = as_timestamp(state_attr(cfg.signal, 'period_start'), 0) | int %}
+  {% set periode_fin = as_timestamp(state_attr(cfg.signal, 'period_end'), 0) | int %}
+  {% set generation = as_timestamp(state_attr(cfg.signal, 'generation_time'), 0) | int %}
+  {% set signal_valide = state_attr(cfg.signal, 'valide') | bool(false) and signal in ['Vert', 'Normal', 'Orange', 'Rouge'] and 0 < periode_debut <= ts < periode_fin and 0 < generation <= ts + 60 %}
+  {% set initialise = is_state('input_boolean.ecowatt_chauffage_initialise', 'on') %}
+  {% set global_actif = is_state(cfg.global, 'on') %}
+  {% set local_actif = is_state(cfg.local, 'on') %}
+  {% set hg_brut = states(cfg.minimum) %}
+  {% set hg_valide = is_number(hg_brut) and 6 <= hg_brut | float <= 18 %}
+  {% set minimum = hg_brut | float(8) %}
+  {% set hg = mode in ['Hors-gel', 'Hors-Gel'] %}
+  {% set arret = mode in ['Arret', 'Arrêt'] %}
+  {% set mode_valide = mode in ['Presence', 'Présence', 'Absence', 'Manuel', 'Hors-gel', 'Hors-Gel', 'Arret', 'Arrêt'] %}
+  {# Boost prioritaire : aucune réduction, aucun nouveau délai pendant le Boost. #}
+  {# Une échéance déjà commencée continue ; le Boost ne la remet pas à zéro. #}
+  {% set eligible = autorise and initialise and source_valide and mode_valide and not arret and not boost and global_actif and local_actif and (not hg or hg_valide) %}
+  {% set c = mem.get('c', '') if mem.get('c', '') in ['', 'Vert', 'Normal', 'Orange', 'Rouge'] else '' %}
+  {# Mémoire altérée/horloge corrigée : jamais de départ négatif ou futur. #}
+  {% set o = [[0, mem.get('o', 0) | int(0)] | max, ts] | min %}
+  {% set r = [[0, mem.get('r', 0) | int(0)] | max, ts] | min %}
+  {# Une indisponibilité n'est jamais la fin de l'épisode. #}
+  {% if signal_valide %}
+    {% if signal in ['Vert', 'Normal'] %}
+      {% set o = 0 %}{% set r = 0 %}
+    {% elif signal == 'Orange' and eligible and o == 0 %}
+      {% set o = ts %}
+    {% elif signal == 'Rouge' %}
+      {# Montée Orange -> Rouge : une durée Rouge complète par montée. #}
+      {% if c == 'Orange' %}{% set r = ts if eligible else 0 %}
+      {% elif eligible and r == 0 %}{% set r = ts %}{% endif %}
+    {% endif %}
+    {% set c = signal %}
+  {% endif %}
+  {% set couleur = 'orange' if signal == 'Orange' else 'rouge' %}
+  {% set reduction_brute = states(cfg['reduction_' ~ couleur]) %}
+  {% set duree_brute = states(cfg['duree_' ~ couleur]) %}
+  {% set limite_valide = states(cfg['limite_' ~ couleur]) in ['on', 'off'] %}
+  {% set limite = is_state(cfg['limite_' ~ couleur], 'on') %}
+  {% set reduction_valide = is_number(reduction_brute) and 0 <= reduction_brute | float <= 10 %}
+  {% set duree_valide = is_number(duree_brute) and 15 <= duree_brute | float <= 1440 %}
+  {% set reduction = reduction_brute | float(0) if reduction_valide else 0 %}
+  {% set debut = o if signal == 'Orange' else r %}
+  {% set duree = duree_brute | float(0) * 60 %}
+  {% set ecoule = [0, ts - debut] | max if debut > 0 else 0 %}
+  {% set expire = limite and debut > 0 and ecoule >= duree %}
+  {% set restant = [0, duree - ecoule] | max | int if limite and debut > 0 else none %}
+  {% set actif = eligible and signal_valide and signal in ['Orange', 'Rouge'] and reduction_valide and limite_valide and (not limite or duree_valide) and not expire and reduction > 0 %}
+  {# Plancher Hors-gel conservé ; pas de hausse d'une source déjà inférieure. #}
+  {% set plancher = [source, minimum] | min if hg else 0 %}
+  {% set sortie = [plancher, source - reduction] | max if actif else source %}
+  {% set sortie = 0 if arret or not mode_valide or not source_valide else sortie | round(1) %}
+  {% set appliquee = [0, source - sortie] | max | round(1) if actif else 0 %}
+  {% if not initialise %}{% set etat = 'Initialisation en attente' %}
+  {% elif not source_valide %}{% set etat = 'Consigne Tempo indisponible' %}
+  {% elif not mode_valide %}{% set etat = 'Mode indisponible' %}
+  {% elif arret %}{% set etat = 'Arrêt' %}
+  {% elif boost %}{% set etat = 'Boost prioritaire' %}
+  {% elif not global_actif %}{% set etat = 'Désactivé globalement' %}
+  {% elif not local_actif %}{% set etat = 'Désactivé pour la pièce' %}
+  {% elif not signal_valide %}{% set etat = 'Signal indisponible' %}
+  {% elif hg and not hg_valide %}{% set etat = 'Minimum Hors-gel invalide' %}
+  {% elif signal not in ['Orange', 'Rouge'] %}{% set etat = 'Aucune réduction demandée' %}
+  {% elif not reduction_valide or not limite_valide or (limite and not duree_valide) %}{% set etat = 'Réglage indisponible' %}
+  {% elif expire %}{% set etat = 'Durée ' ~ signal ~ ' écoulée' %}
+  {% elif reduction == 0 %}{% set etat = 'Réduction réglée à zéro' %}
+  {% elif appliquee == 0 %}{% set etat = 'Plancher Hors-gel atteint' %}
+  {% else %}{% set etat = 'Effacement ' ~ signal %}{% endif %}
+  {% set signature = [source | round(3), arret | int, hg | int, mode_valide | int, boost | int, global_actif | int, local_actif | int, {'Vert':0,'Normal':1,'Orange':2,'Rouge':3}.get(signal,-1), signal_valide | int, reduction | round(3), limite | int, limite_valide | int, duree | round(3), minimum | round(3), initialise | int] | join('|') %}
+  {% set memoire = {'v': 1, 'c': c, 'o': o, 'r': r, 's': source, 'y': sortie, 'k': signature} %}
+  {% do returns({'source': source, 'source_valide': source_valide, 'sortie': sortie, 'reduction': reduction, 'reduction_appliquee': appliquee, 'actif': actif and appliquee > 0, 'correction_active': actif, 'etat': etat, 'signal': signal, 'signal_valide': signal_valide, 'debut': debut, 'restant_secondes': restant, 'limite': limite, 'expire': expire, 'memoire': memoire, 'signature': signature}) %}
+{%- endmacro %}
+
+
+{% macro _politique_ecowatt(cfg, returns) -%}
+  {# E1 -> E2 : conserver les échéances Auto, sans ajouter de helper par pièce. #}
+  {% set raw = states(cfg.memoire) %}
+  {% set mem = (raw[3:] if raw[:3] in ['E1:', 'E2:'] else '{}') | from_json({}) %}
+  {% set mem = mem if mem is mapping else {} %}
+  {% set a = mem.get('a', []) if mem.get('v') == 2 else [mem.get('c',''),mem.get('o',0),mem.get('r',0)] if mem.get('v') == 1 else [] %}
+  {% set a = a if a is sequence and a is not string and a is not mapping and a | length == 3 else ['',0,0] %}
+  {% set t = mem.get('t', []) if mem.get('v') == 2 else [] %}
+  {% set t = t if t is sequence and t is not string and t is not mapping and t | length == 4 else ['',0,0,0] %}
+  {% set ts = as_timestamp(now()) | int %}
+  {% set t = [t[0] if t[0] in ['','Vert','Normal','Orange','Rouge'] else '',
+      [[0,t[1] | int(0)] | max,ts] | min, [[0,t[2] | int(0)] | max,ts] | min,
+      [[0,t[3] | int(0)] | max,ts + 60] | min] %}
+  {% set manuel = state_attr(cfg.signal, 'mode_source') == 'Manuel' %}
+  {% set session_brute = state_attr(cfg.signal, 'session_test') | int(0) if manuel else 0 %}
+  {% set session = session_brute if 0 < session_brute <= ts + 60 else 0 %}
+  {% set calc = _calcul_contexte | as_function %}
+  {# L'épisode réel continue d'être suivi pendant le test : fin Vert/Normal,
+     temps écoulé et montée Orange->Rouge, mais aucun nouveau quota n'est engagé. #}
+  {% set auto = calc(dict(cfg, signal=cfg.get('signal_reel', cfg.signal) if manuel else cfg.signal), {'c':a[0],'o':a[1],'r':a[2]}, not manuel) %}
+  {% set retenu = auto %}
+  {% if manuel %}
+    {% set t = t if t[3] == session and session > 0 else ['',0,0,session] %}
+    {% set retenu = calc(cfg, {'c':t[0],'o':t[1],'r':t[2]}, session > 0) %}
+    {% set t = [retenu.memoire.c, retenu.memoire.o, retenu.memoire.r, session] %}
+  {% endif %}
+  {% set signature = retenu.signature ~ ('|T' ~ session if manuel else '|A') %}
+  {% set memoire = dict(v=2, a=[auto.memoire.c,auto.memoire.o,auto.memoire.r], t=t,
+      s=retenu.source, y=retenu.sortie, k=signature) %}
+  {% do returns(dict(retenu, memoire=memoire, signature=signature, mode_source='Manuel' if manuel else 'Auto')) %}
+{%- endmacro %}
+
+{# La politique ne lit aucun capteur humidité ni plafond calculé : pas de boucle.
+   Elle partage l'éligibilité et les mêmes mémoires E2 avec le calcul final. #}
+{% macro politique_ecowatt(piece, returns) -%}
+  {% set registre = state_attr('sensor.ecowatt_raccordements', 'pieces') or {} %}
+  {% set source = 'input_number.radiateur_' ~ piece ~ '_consigne_calculee' %}
+  {% set cfg = registre.get(source) if registre is mapping else none %}
+  {% if cfg is mapping and cfg.get('piece') == piece %}
+    {% set r = (_politique_ecowatt | as_function)(cfg) %}
+    {% do returns(dict(reduction=r.reduction if r.correction_active else 0, actif=r.correction_active,
+        signal=r.signal, signal_valide=r.signal_valide, etat=r.etat, expire=r.expire)) %}
+  {% else %}
+    {% do returns(dict(reduction=0, actif=false, signal='Indisponible', signal_valide=false,
+        etat='Préparé — non raccordé', expire=false)) %}
+  {% endif %}
+{%- endmacro %}
+
+{% macro calcul_ecowatt(cfg, returns) -%}
+  {% set r = (_politique_ecowatt | as_function)(cfg) %}
+  {% set piece = cfg.get('piece', '') %}
+  {% set humidite = piece != '' and states(cfg.mode) in ['Hors-gel','Hors-Gel']
+      and is_state('input_boolean.radiateur_' ~ piece ~ '_pilotage_humidite','on')
+      and not is_state(cfg.boost,'on') %}
+  {% set sortie = r.sortie %}{% set etat = r.etat %}
+  {% set cap_tempo = none %}{% set cap = none %}{% set reduction_plafond = 0 %}
+  {% if humidite %}
+    {# Cette macro ne calcule que Tempo, jamais EcoWatt : import sans récursion. #}
+    {% from 'chauffage_humidite.jinja' import plafond_tempo_humidite %}
+    {% set h = (plafond_tempo_humidite | as_function)(piece) %}
+    {% set cap_tempo = h.temperature_max %}
+    {% set delta = r.reduction if r.correction_active else 0 %}
+    {% set cap = [h.temperature_min, cap_tempo - delta] | max if h.bornes_coherentes else cap_tempo %}
+    {% set reduction_plafond = [0, cap_tempo - cap] | max | round(3) %}
+    {# Le signal réduit le plafond, pas la demande déjà bornée par ce plafond. #}
+    {% set sortie = [r.source, cap] | min | round(1) if r.source_valide else 0 %}
+    {% if r.correction_active %}
+      {% set etat = 'Plafond humidité ' ~ r.signal if reduction_plafond > 0 else 'Plancher Hors-gel atteint' %}
+    {% endif %}
+  {% endif %}
+  {% set appliquee = [0, r.source - sortie] | max | round(1) %}
+  {% set signature = r.signature ~ ('|H' ~ cap if humidite else '|N') %}
+  {% set memoire = dict(r.memoire, y=sortie, k=signature) %}
+  {% do returns(dict(r, sortie=sortie, reduction_appliquee=appliquee,
+      actif=r.correction_active and (reduction_plafond > 0 if humidite else appliquee > 0),
+      etat=etat, signature=signature, memoire=memoire,
+      pilotage_humidite=humidite, temperature_max_apres_tempo=cap_tempo,
+      temperature_max=cap, reduction_plafond=reduction_plafond)) %}
+{%- endmacro %}
+
+{% macro reference_ecowatt(source_tempo, returns) -%}
+  {# Raccordements explicites. Absence Auto ne déduit aucun nom de pièce. #}
+  {% set regist = state_attr('sensor.ecowatt_raccordements', 'pieces') or {} %}
+  {% set cfg = regist.get(source_tempo) if regist is mapping else none %}
+  {% set valeur = states(source_tempo) | float(0) %}
+  {% set retenue = source_tempo %}
+  {% if cfg is mapping %}
+    {% set calcul = (calcul_ecowatt | as_function)(cfg) %}
+    {% set raw = states(cfg.memoire) %}
+    {% set mem = (raw[3:] if raw[:3] == 'E2:' else '{}') | from_json({}) %}
+    {% set disponible = is_number(states(cfg.sortie)) %}
+    {% if mem is mapping and mem.get('v') == 2 and mem.get('k') == calcul.signature and mem.get('y') == calcul.sortie and disponible and (states(cfg.sortie) | float - calcul.sortie) | abs < 0.01 %}
+      {% set valeur = states(cfg.sortie) | float %}
+      {% set retenue = cfg.sortie %}
+    {% endif %}
+  {% endif %}
+  {% do returns({'valeur': [[0, valeur] | max, 30] | min, 'source': retenue}) %}
+{%- endmacro %}

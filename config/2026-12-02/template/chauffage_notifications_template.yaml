@@ -1,0 +1,39 @@
+################################################################################
+### NOTIFICATIONS CHAUFFAGE — registre commun des personnes et de leurs appareils
+### template: !include_dir_merge_list template/
+################################################################################
+# Une entrée par personne. Le groupe notify.user_* contient téléphone ET tablette.
+# Les envois exigent la présence home ET l'appartenance au groupe ci-dessous.
+# Les effacements restent possibles après le départ de la personne.
+# android_services sert UNIQUEMENT à retirer les anciens tags Android trop longs
+# pour Apple. Ne jamais ajouter un iPhone/iPad dans cette liste de migration.
+# Pour ajouter iOS : ajouter son service mobile_app au groupe notify.user_*.
+# Aucun nom de service ne provient d'un événement reçu d'un téléphone.
+- sensor:
+    - name: Chauffage notifications configuration
+      unique_id: chauffage_notifications_configuration
+      default_entity_id: sensor.chauffage_notifications_configuration
+      state: "1"
+      attributes:
+        utilisateurs: group.mell_utilisateurs
+        # HA exige un template textuel ici ; son résultat est une vraie liste.
+        # Une entrée par personne : Michel, puis François.
+        destinataires: >-
+          {{ [
+            dict(
+              personne='person.michel',
+              service='notify.user_michel',
+              android_services=[
+                'notify.mobile_app_pixel_4a_5g',
+                'notify.mobile_app_sm_t720'
+              ]
+            ),
+            dict(
+              personne='person.ciscoo',
+              service='notify.user_ciscoo',
+              android_services=[
+                'notify.mobile_app_pixel_7_pro',
+                'notify.mobile_app_sm_t720_fr'
+              ]
+            )
+          ] }}

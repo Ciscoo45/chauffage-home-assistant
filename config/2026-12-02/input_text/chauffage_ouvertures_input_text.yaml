@@ -1,0 +1,18 @@
+# Mémoire persistante de la base du tag par épisode. Ne pas définir initial.
+# input_text: !include_dir_merge_named input_text/
+
+chauffage_ouverture_atelier_porte_notification_tag:
+  <<: &memoire_episode
+    max: 255
+    mode: text
+    icon: mdi:message-badge-outline
+  name: Atelier - épisode de notification ouverture
+
+chauffage_ouverture_telmo_porte_notification_tag:
+  <<: *memoire_episode
+  name: Telmo - épisode de notification ouverture
+
+chauffage_ouverture_sdb_etg_porte_notification_tag:
+  <<: *memoire_episode
+  name: SdB Etg - épisode de notification ouverture
+

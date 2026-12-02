@@ -1,0 +1,19 @@
+################################################################################
+### MELL-005 — NOTIFICATIONS TEMPO / MÉMOIRE PAR PERSONNE
+### input_text: !include_dir_merge_named input_text/
+################################################################################
+# Ne pas ajouter initial : conserver la mémoire après redémarrage/rechargement.
+# Format interne : {"date":"2026-11-27","couleurs":["Blanc","Rouge"]}.
+# Cela évite aussi le doublon Rouge -> Blanc -> Rouge pour une même date.
+# Ajout d'une personne : recopier un bloc ci-dessous, puis ajouter sa correspondance
+# dans _memoires de l'automatisation ; son registre/groupe notify reste commun.
+# L'ancre reste dans ce fichier (les ancres ne traversent pas les !include).
+tempo_notifications_michel: &memoire_tempo
+  name: Tempo — mémoire notifications Michel
+  icon: mdi:bell-check-outline
+  mode: text
+  max: 255
+
+tempo_notifications_ciscoo:
+  <<: *memoire_tempo
+  name: Tempo — mémoire notifications François

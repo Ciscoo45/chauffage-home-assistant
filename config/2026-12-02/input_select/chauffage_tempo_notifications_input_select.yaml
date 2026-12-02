@@ -1,0 +1,45 @@
+################################################################################
+### MELL-008 — NOTIFICATIONS COULEUR TEMPO / CHOIX PAR PERSONNE
+### input_select: !include_dir_merge_named input_select/
+################################################################################
+# Sans initial : première option à la création, puis restauration après reboot.
+# Les boutons de la carte écrivent dans ces input_select : un seul choix à la fois.
+# « Appareils présents » = appareils du groupe personnel quand la personne est home.
+
+# Anciens choix communs MELL-005 conservés pour la migration uniquement.
+# Ils restent cachés dans la nouvelle carte et ne pilotent plus les envois ensuite.
+tempo_notifications_couleurs: &choix_couleurs
+  name: Tempo — ancien choix commun couleurs
+  icon: mdi:calendar-filter-outline
+  options:
+    - Les jours Blanc et Rouge
+    - Toutes les couleurs
+    - Uniquement les jours Rouge
+
+tempo_notifications_destinataires:
+  name: Tempo — ancien choix commun destinataires
+  icon: mdi:devices
+  options:
+    - Appareils des personnes présentes
+    - Tous les appareils
+
+# Michel
+tempo_notifications_michel_couleurs:
+  <<: *choix_couleurs
+  name: Tempo Michel — notifications pour les couleurs
+
+tempo_notifications_michel_destinataires: &choix_destinataires
+  name: Tempo Michel — à envoyer à
+  icon: mdi:devices
+  options:
+    - Appareils présents
+    - Tous les appareils
+
+# François
+tempo_notifications_ciscoo_couleurs:
+  <<: *choix_couleurs
+  name: Tempo François — notifications pour les couleurs
+
+tempo_notifications_ciscoo_destinataires:
+  <<: *choix_destinataires
+  name: Tempo François — à envoyer à

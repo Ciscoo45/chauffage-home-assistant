@@ -1,0 +1,16 @@
+################################################################################
+### MELL-011 — NOTIFICATIONS ECOWATT / PORTÉE PAR PERSONNE
+### input_select: !include_dir_merge_named input_select/
+################################################################################
+# Sans initial : restaurer les préférences. Première option = valeur initiale.
+# "Tous" ne désigne que les téléphones/tablettes DU groupe personnel concerné.
+# "Appareils présents" = appareils de cette personne lorsqu'elle est home.
+ecowatt_notifications_michel_destinataires: &portee_personnelle
+  name: EcoWatt — appareils de Michel
+  icon: mdi:devices
+  options:
+    - Appareils présents
+    - Tous les appareils
+ecowatt_notifications_ciscoo_destinataires:
+  <<: *portee_personnelle
+  name: EcoWatt — appareils de François

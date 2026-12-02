@@ -1,0 +1,255 @@
+# MELL-011 — Réglages EcoWatt : restore_state, aucun initial qui écrase les choix au reboot.
+# Initialisation unique par chauffage_ecowatt_initialisation.yaml.
+
+# Chambre Ss-Sol
+radiateur_chambre_sssol_consigne_ecowatt: &ecowatt_sortie
+  min: 0
+  max: 30
+  step: 0.1
+  mode: box
+  unit_of_measurement: °C
+  icon: mdi:thermometer-minus
+  name: "Chambre Ss-Sol - Consigne après EcoWatt"
+radiateur_chambre_sssol_reduction_ecowatt_orange: &ecowatt_reduction
+  min: 0
+  max: 10
+  step: 0.5
+  mode: box
+  unit_of_measurement: °C
+  icon: mdi:thermometer-minus
+  name: "Chambre Ss-Sol - Réduction EcoWatt Orange"
+radiateur_chambre_sssol_reduction_ecowatt_rouge:
+  <<: *ecowatt_reduction
+  name: "Chambre Ss-Sol - Réduction EcoWatt Rouge"
+radiateur_chambre_sssol_ecowatt_duree_orange: &ecowatt_duree
+  min: 15
+  max: 1440
+  step: 15
+  mode: box
+  unit_of_measurement: min
+  icon: mdi:timer-outline
+  name: "Chambre Ss-Sol - Durée maximale EcoWatt Orange"
+radiateur_chambre_sssol_ecowatt_duree_rouge:
+  <<: *ecowatt_duree
+  name: "Chambre Ss-Sol - Durée maximale EcoWatt Rouge"
+
+# Bureau
+radiateur_bureau_consigne_ecowatt:
+  <<: *ecowatt_sortie
+  name: "Bureau - Consigne après EcoWatt"
+radiateur_bureau_reduction_ecowatt_orange:
+  <<: *ecowatt_reduction
+  name: "Bureau - Réduction EcoWatt Orange"
+radiateur_bureau_reduction_ecowatt_rouge:
+  <<: *ecowatt_reduction
+  name: "Bureau - Réduction EcoWatt Rouge"
+radiateur_bureau_ecowatt_duree_orange:
+  <<: *ecowatt_duree
+  name: "Bureau - Durée maximale EcoWatt Orange"
+radiateur_bureau_ecowatt_duree_rouge:
+  <<: *ecowatt_duree
+  name: "Bureau - Durée maximale EcoWatt Rouge"
+
+# Cuisine
+radiateur_cuisine_consigne_ecowatt:
+  <<: *ecowatt_sortie
+  name: "Cuisine - Consigne après EcoWatt"
+radiateur_cuisine_reduction_ecowatt_orange:
+  <<: *ecowatt_reduction
+  name: "Cuisine - Réduction EcoWatt Orange"
+radiateur_cuisine_reduction_ecowatt_rouge:
+  <<: *ecowatt_reduction
+  name: "Cuisine - Réduction EcoWatt Rouge"
+radiateur_cuisine_ecowatt_duree_orange:
+  <<: *ecowatt_duree
+  name: "Cuisine - Durée maximale EcoWatt Orange"
+radiateur_cuisine_ecowatt_duree_rouge:
+  <<: *ecowatt_duree
+  name: "Cuisine - Durée maximale EcoWatt Rouge"
+
+# Salon
+radiateur_salon_consigne_ecowatt:
+  <<: *ecowatt_sortie
+  name: "Salon - Consigne après EcoWatt"
+radiateur_salon_reduction_ecowatt_orange:
+  <<: *ecowatt_reduction
+  name: "Salon - Réduction EcoWatt Orange"
+radiateur_salon_reduction_ecowatt_rouge:
+  <<: *ecowatt_reduction
+  name: "Salon - Réduction EcoWatt Rouge"
+radiateur_salon_ecowatt_duree_orange:
+  <<: *ecowatt_duree
+  name: "Salon - Durée maximale EcoWatt Orange"
+radiateur_salon_ecowatt_duree_rouge:
+  <<: *ecowatt_duree
+  name: "Salon - Durée maximale EcoWatt Rouge"
+
+# SdB
+radiateur_sdb_consigne_ecowatt:
+  <<: *ecowatt_sortie
+  name: "SdB - Consigne après EcoWatt"
+radiateur_sdb_reduction_ecowatt_orange:
+  <<: *ecowatt_reduction
+  name: "SdB - Réduction EcoWatt Orange"
+radiateur_sdb_reduction_ecowatt_rouge:
+  <<: *ecowatt_reduction
+  name: "SdB - Réduction EcoWatt Rouge"
+radiateur_sdb_ecowatt_duree_orange:
+  <<: *ecowatt_duree
+  name: "SdB - Durée maximale EcoWatt Orange"
+radiateur_sdb_ecowatt_duree_rouge:
+  <<: *ecowatt_duree
+  name: "SdB - Durée maximale EcoWatt Rouge"
+
+# Michel
+radiateur_michel_consigne_ecowatt:
+  <<: *ecowatt_sortie
+  name: "Michel - Consigne après EcoWatt"
+radiateur_michel_reduction_ecowatt_orange:
+  <<: *ecowatt_reduction
+  name: "Michel - Réduction EcoWatt Orange"
+radiateur_michel_reduction_ecowatt_rouge:
+  <<: *ecowatt_reduction
+  name: "Michel - Réduction EcoWatt Rouge"
+radiateur_michel_ecowatt_duree_orange:
+  <<: *ecowatt_duree
+  name: "Michel - Durée maximale EcoWatt Orange"
+radiateur_michel_ecowatt_duree_rouge:
+  <<: *ecowatt_duree
+  name: "Michel - Durée maximale EcoWatt Rouge"
+
+# Voitures
+radiateur_voitures_consigne_ecowatt:
+  <<: *ecowatt_sortie
+  name: "Voitures - Consigne après EcoWatt"
+radiateur_voitures_reduction_ecowatt_orange:
+  <<: *ecowatt_reduction
+  name: "Voitures - Réduction EcoWatt Orange"
+radiateur_voitures_reduction_ecowatt_rouge:
+  <<: *ecowatt_reduction
+  name: "Voitures - Réduction EcoWatt Rouge"
+radiateur_voitures_ecowatt_duree_orange:
+  <<: *ecowatt_duree
+  name: "Voitures - Durée maximale EcoWatt Orange"
+radiateur_voitures_ecowatt_duree_rouge:
+  <<: *ecowatt_duree
+  name: "Voitures - Durée maximale EcoWatt Rouge"
+
+# Couloir
+radiateur_couloir_consigne_ecowatt:
+  <<: *ecowatt_sortie
+  name: "Couloir - Consigne après EcoWatt"
+radiateur_couloir_reduction_ecowatt_orange:
+  <<: *ecowatt_reduction
+  name: "Couloir - Réduction EcoWatt Orange"
+radiateur_couloir_reduction_ecowatt_rouge:
+  <<: *ecowatt_reduction
+  name: "Couloir - Réduction EcoWatt Rouge"
+radiateur_couloir_ecowatt_duree_orange:
+  <<: *ecowatt_duree
+  name: "Couloir - Durée maximale EcoWatt Orange"
+radiateur_couloir_ecowatt_duree_rouge:
+  <<: *ecowatt_duree
+  name: "Couloir - Durée maximale EcoWatt Rouge"
+
+# Atelier
+radiateur_atelier_consigne_ecowatt:
+  <<: *ecowatt_sortie
+  name: "Atelier - Consigne après EcoWatt"
+radiateur_atelier_reduction_ecowatt_orange:
+  <<: *ecowatt_reduction
+  name: "Atelier - Réduction EcoWatt Orange"
+radiateur_atelier_reduction_ecowatt_rouge:
+  <<: *ecowatt_reduction
+  name: "Atelier - Réduction EcoWatt Rouge"
+radiateur_atelier_ecowatt_duree_orange:
+  <<: *ecowatt_duree
+  name: "Atelier - Durée maximale EcoWatt Orange"
+radiateur_atelier_ecowatt_duree_rouge:
+  <<: *ecowatt_duree
+  name: "Atelier - Durée maximale EcoWatt Rouge"
+
+# Garçonnière
+radiateur_garconniere_consigne_ecowatt:
+  <<: *ecowatt_sortie
+  name: "Garçonnière - Consigne après EcoWatt"
+radiateur_garconniere_reduction_ecowatt_orange:
+  <<: *ecowatt_reduction
+  name: "Garçonnière - Réduction EcoWatt Orange"
+radiateur_garconniere_reduction_ecowatt_rouge:
+  <<: *ecowatt_reduction
+  name: "Garçonnière - Réduction EcoWatt Rouge"
+radiateur_garconniere_ecowatt_duree_orange:
+  <<: *ecowatt_duree
+  name: "Garçonnière - Durée maximale EcoWatt Orange"
+radiateur_garconniere_ecowatt_duree_rouge:
+  <<: *ecowatt_duree
+  name: "Garçonnière - Durée maximale EcoWatt Rouge"
+
+# Telmo
+radiateur_telmo_consigne_ecowatt:
+  <<: *ecowatt_sortie
+  name: "Telmo - Consigne après EcoWatt"
+radiateur_telmo_reduction_ecowatt_orange:
+  <<: *ecowatt_reduction
+  name: "Telmo - Réduction EcoWatt Orange"
+radiateur_telmo_reduction_ecowatt_rouge:
+  <<: *ecowatt_reduction
+  name: "Telmo - Réduction EcoWatt Rouge"
+radiateur_telmo_ecowatt_duree_orange:
+  <<: *ecowatt_duree
+  name: "Telmo - Durée maximale EcoWatt Orange"
+radiateur_telmo_ecowatt_duree_rouge:
+  <<: *ecowatt_duree
+  name: "Telmo - Durée maximale EcoWatt Rouge"
+
+# SdB Etg
+radiateur_sdb_etg_consigne_ecowatt:
+  <<: *ecowatt_sortie
+  name: "SdB Etg - Consigne après EcoWatt"
+radiateur_sdb_etg_reduction_ecowatt_orange:
+  <<: *ecowatt_reduction
+  name: "SdB Etg - Réduction EcoWatt Orange"
+radiateur_sdb_etg_reduction_ecowatt_rouge:
+  <<: *ecowatt_reduction
+  name: "SdB Etg - Réduction EcoWatt Rouge"
+radiateur_sdb_etg_ecowatt_duree_orange:
+  <<: *ecowatt_duree
+  name: "SdB Etg - Durée maximale EcoWatt Orange"
+radiateur_sdb_etg_ecowatt_duree_rouge:
+  <<: *ecowatt_duree
+  name: "SdB Etg - Durée maximale EcoWatt Rouge"
+
+# Boîtes
+radiateur_boites_consigne_ecowatt:
+  <<: *ecowatt_sortie
+  name: "Boîtes - Consigne après EcoWatt"
+radiateur_boites_reduction_ecowatt_orange:
+  <<: *ecowatt_reduction
+  name: "Boîtes - Réduction EcoWatt Orange"
+radiateur_boites_reduction_ecowatt_rouge:
+  <<: *ecowatt_reduction
+  name: "Boîtes - Réduction EcoWatt Rouge"
+radiateur_boites_ecowatt_duree_orange:
+  <<: *ecowatt_duree
+  name: "Boîtes - Durée maximale EcoWatt Orange"
+radiateur_boites_ecowatt_duree_rouge:
+  <<: *ecowatt_duree
+  name: "Boîtes - Durée maximale EcoWatt Rouge"
+
+# Couloir Etg
+radiateur_couloir_etg_consigne_ecowatt:
+  <<: *ecowatt_sortie
+  name: "Couloir Etg - Consigne après EcoWatt"
+radiateur_couloir_etg_reduction_ecowatt_orange:
+  <<: *ecowatt_reduction
+  name: "Couloir Etg - Réduction EcoWatt Orange"
+radiateur_couloir_etg_reduction_ecowatt_rouge:
+  <<: *ecowatt_reduction
+  name: "Couloir Etg - Réduction EcoWatt Rouge"
+radiateur_couloir_etg_ecowatt_duree_orange:
+  <<: *ecowatt_duree
+  name: "Couloir Etg - Durée maximale EcoWatt Orange"
+radiateur_couloir_etg_ecowatt_duree_rouge:
+  <<: *ecowatt_duree
+  name: "Couloir Etg - Durée maximale EcoWatt Rouge"

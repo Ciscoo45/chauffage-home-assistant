@@ -1,0 +1,60 @@
+# MELL-011 — Réglages EcoWatt : restore_state, aucun initial qui écrase les choix au reboot.
+# Initialisation unique par chauffage_ecowatt_initialisation.yaml.
+# Mémoire compacte des échéances ; ne pas modifier à la main.
+
+radiateur_chambre_sssol_ecowatt_memoire: &ecowatt_memoire
+  max: 255
+  icon: mdi:memory
+  name: "Chambre Ss-Sol - Mémoire effacement EcoWatt"
+
+radiateur_bureau_ecowatt_memoire:
+  <<: *ecowatt_memoire
+  name: "Bureau - Mémoire effacement EcoWatt"
+
+radiateur_cuisine_ecowatt_memoire:
+  <<: *ecowatt_memoire
+  name: "Cuisine - Mémoire effacement EcoWatt"
+
+radiateur_salon_ecowatt_memoire:
+  <<: *ecowatt_memoire
+  name: "Salon - Mémoire effacement EcoWatt"
+
+radiateur_sdb_ecowatt_memoire:
+  <<: *ecowatt_memoire
+  name: "SdB - Mémoire effacement EcoWatt"
+
+radiateur_michel_ecowatt_memoire:
+  <<: *ecowatt_memoire
+  name: "Michel - Mémoire effacement EcoWatt"
+
+radiateur_voitures_ecowatt_memoire:
+  <<: *ecowatt_memoire
+  name: "Voitures - Mémoire effacement EcoWatt"
+
+radiateur_couloir_ecowatt_memoire:
+  <<: *ecowatt_memoire
+  name: "Couloir - Mémoire effacement EcoWatt"
+
+radiateur_atelier_ecowatt_memoire:
+  <<: *ecowatt_memoire
+  name: "Atelier - Mémoire effacement EcoWatt"
+
+radiateur_garconniere_ecowatt_memoire:
+  <<: *ecowatt_memoire
+  name: "Garçonnière - Mémoire effacement EcoWatt"
+
+radiateur_telmo_ecowatt_memoire:
+  <<: *ecowatt_memoire
+  name: "Telmo - Mémoire effacement EcoWatt"
+
+radiateur_sdb_etg_ecowatt_memoire:
+  <<: *ecowatt_memoire
+  name: "SdB Etg - Mémoire effacement EcoWatt"
+
+radiateur_boites_ecowatt_memoire:
+  <<: *ecowatt_memoire
+  name: "Boîtes - Mémoire effacement EcoWatt"
+
+radiateur_couloir_etg_ecowatt_memoire:
+  <<: *ecowatt_memoire
+  name: "Couloir Etg - Mémoire effacement EcoWatt"

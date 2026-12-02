@@ -1,0 +1,307 @@
+# Alertes OWM/Météo-France/local/0°C stabilisées 30 s, via le sender commun.
+# Le registre contient tous les destinataires ; l'alerte exige home, le retrait non.
+# Le paquet historique doit être remplacé, sinon notif_temp_ext_fallback_on/off doublonnent.
+# Le capteur consolidé est livré séparément ; aucune commande de chauffage ici.
+# Un input_text existant à unknown est inscriptible au premier démarrage :
+# vérifier son existence/disponibilité puis la persistance, pas has_value avant écriture.
+
+- id: chauffage_sondeext_notifications
+  alias: 'Chauffage — Température extérieure : alerter sur les replis'
+  description: Transitions stables 30 secondes, un épisode par état ; ne modifie jamais le calcul ni le chauffage.
+  trigger:
+    - platform: state
+      entity_id: sensor.chauffage_temp_ext_source
+      for:
+        seconds: 30
+      id: source_stable
+    - platform: homeassistant
+      event: start
+      id: demarrage
+    - platform: event
+      event_type: automation_reloaded
+      id: rechargement
+    - platform: state
+      entity_id: sensor.chauffage_notifications_configuration
+      attribute: destinataires
+      for:
+        seconds: 30
+      id: registre_disponible
+    - platform: time_pattern
+      minutes: /1
+      id: rattrapage
+  action:
+    - if:
+        - condition: template
+          value_template: '{{ (trigger.id | default('''')) in [''demarrage'', ''rechargement''] }}'
+      then:
+        - delay:
+            seconds: 30
+    - variables:
+        destinataires: '{{ state_attr(''sensor.chauffage_notifications_configuration'', ''destinataires'') | default([],
+          true) }}'
+        groupe: '{{ state_attr(''sensor.chauffage_notifications_configuration'', ''utilisateurs'') | default(''group.mell_utilisateurs'',
+          true) }}'
+    - if:
+        - condition: template
+          value_template: '{{ (trigger.id | default('''')) in [''demarrage'', ''rechargement'', ''registre_disponible'']
+            }}'
+      then:
+        - repeat:
+            for_each: '{{ destinataires }}'
+            sequence:
+              - service: script.chauffage_notification_mobile
+                continue_on_error: true
+                data:
+                  personne: '{{ repeat.item.personne }}'
+                  reference: temp_ext_fallback
+                  message: clear_notification
+                  title: ''
+                  options: {}
+                  legacy: true
+    - variables:
+        cible: '{{ states(''sensor.chauffage_temp_ext_source'') }}'
+        ancienne_session: '{{ states(''input_text.chauffage_sondeext_notification_session'') }}'
+    - variables:
+        ancien: '{{ ancienne_session.split(''|'') }}'
+    - variables:
+        ancien_valide: '{{ ancien | count == 2 and ancien[0] is match(''^[0-9]{20}-[0-9]{6}$'') and ancien[1] in
+          [''owm'', ''mf'', ''local'', ''secours_0''] }}'
+        ancien_etat: '{{ ancien[1] if ancien | count == 2 else '''' }}'
+    - condition: template
+      value_template: |-
+        {{ states('sensor.chauffage_temp_ext_source') in ['owm', 'mf', 'local', 'secours_0']
+           and states('sensor.chauffage_temp_ext_source') == cible
+           and states['sensor.chauffage_temp_ext_source'] is not none
+           and (as_timestamp(now()) - as_timestamp(states['sensor.chauffage_temp_ext_source'].last_changed)) >= 30
+           and states['input_text.chauffage_sondeext_notification_session'] is not none
+           and not is_state('input_text.chauffage_sondeext_notification_session', 'unavailable')
+           and destinataires | count > 0 }}
+    - variables:
+        temperature_mf: |-
+          {% set owm = states('sensor.openweathermap_feels_like_temperature') | float(none) %}
+          {% set locale = states('sensor.temperature_sonoff_exterieur') | float(none) %}
+          {% set mf_brute = state_attr('weather.saint_denis_en_val', 'apparent_temperature') %}
+          {% set mf_unite = state_attr('weather.saint_denis_en_val', 'temperature_unit') %}
+          {% set meteo_france = none %}
+          {% if has_value('weather.saint_denis_en_val') and is_number(mf_brute) %}
+            {% set mf_valeur = mf_brute | float %}
+            {% if mf_unite == '°C' %}
+              {% set meteo_france = mf_valeur %}
+            {% elif mf_unite == '°F' %}
+              {% set meteo_france = (mf_valeur - 32) * 5 / 9 %}
+            {% elif mf_unite == 'K' %}
+              {% set meteo_france = mf_valeur - 273.15 %}
+            {% endif %}
+          {% endif %}
+          {{ meteo_france }}
+        titre: '{{ ''Température extérieure rétablie'' if cible == ''owm'' else (''Température extérieure — Météo-France''
+          if cible == ''mf'' else (''Température extérieure — sonde locale'' if cible == ''local'' else ''Température
+          extérieure — secours fixe 0 °C'')) }}'
+        texte: |-
+          {% if cible == 'owm' %}
+          OpenWeatherMap est de nouveau disponible ({{ states('sensor.openweathermap_feels_like_temperature') }} °C) et reprend le calcul du chauffage.
+          {% elif cible == 'mf' %}
+          Le ressenti OpenWeatherMap est indisponible. Le chauffage utilise la température ressentie Météo-France ({{ temperature_mf | round(2) }} °C), ressenti fourni directement par Météo-France.
+          {% elif cible == 'local' %}
+          Le ressenti OpenWeatherMap et la température ressentie Météo-France sont indisponibles ou inutilisables. Le chauffage utilise la sonde extérieure locale ({{ states('sensor.temperature_sonoff_exterieur') }} °C).
+          {% else %}
+          Le ressenti OpenWeatherMap, la température ressentie Météo-France et la sonde extérieure locale sont indisponibles ou inutilisables. Le chauffage utilise la valeur fixe de secours 0 °C. Vérifier les sources.
+          {% endif %}
+    - if:
+        - condition: template
+          value_template: '{{ not ancien_valide or ancien_etat != cible or (trigger.id | default('''')) in [''demarrage'',
+            ''rechargement'', ''registre_disponible''] }}'
+      then:
+        - choose:
+            - conditions:
+                - condition: template
+                  value_template: '{{ cible == ''owm'' }}'
+              sequence:
+                - service: persistent_notification.dismiss
+                  continue_on_error: true
+                  data:
+                    notification_id: temp_ext_fallback
+          default:
+            - service: persistent_notification.create
+              continue_on_error: true
+              data:
+                notification_id: temp_ext_fallback
+                title: '{{ titre }}'
+                message: '{{ texte }}'
+    - condition: template
+      value_template: '{{ not ancien_valide or ancien_etat != cible }}'
+    - if:
+        - condition: template
+          value_template: '{{ ancien_valide }}'
+      then:
+        - repeat:
+            for_each: '{{ destinataires }}'
+            sequence:
+              - service: script.chauffage_notification_mobile
+                continue_on_error: true
+                data:
+                  personne: '{{ repeat.item.personne }}'
+                  reference: '{{ ''melleray|temp_ext|1|'' ~ ancien[0] ~ ''|'' ~ ancien_etat ~ ''|'' ~ repeat.item.personne
+                    }}'
+                  message: clear_notification
+                  title: ''
+                  options: {}
+    - condition: template
+      value_template: |-
+        {{ states('sensor.chauffage_temp_ext_source') in ['owm', 'mf', 'local', 'secours_0']
+           and states('sensor.chauffage_temp_ext_source') == cible
+           and states['sensor.chauffage_temp_ext_source'] is not none
+           and (as_timestamp(now()) - as_timestamp(states['sensor.chauffage_temp_ext_source'].last_changed)) >= 30
+           and states['input_text.chauffage_sondeext_notification_session'] is not none
+           and not is_state('input_text.chauffage_sondeext_notification_session', 'unavailable')
+           and destinataires | count > 0 }}
+    - variables:
+        token: '{{ now().strftime(''%Y%m%d%H%M%S%f'') ~ ''-'' ~ (100000 + (range(900) | random) * 1000 + (range(1000)
+          | random)) }}'
+    - variables:
+        nouvelle_session: '{{ token ~ ''|'' ~ cible }}'
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.chauffage_sondeext_notification_session
+      data:
+        value: '{{ nouvelle_session }}'
+    - condition: template
+      value_template: '{{ is_state(''input_text.chauffage_sondeext_notification_session'', nouvelle_session) }}'
+    - if:
+        - condition: template
+          value_template: '{{ cible != ''owm'' or (ancien_valide and ancien_etat in [''mf'', ''local'', ''secours_0''])
+            }}'
+      then:
+        - repeat:
+            for_each: '{{ destinataires }}'
+            sequence:
+              - if:
+                  - condition: template
+                    value_template: |-
+                      {{ is_state(repeat.item.personne, 'home')
+                         and repeat.item.personne in (expand(groupe) | map(attribute='entity_id') | list)
+                         and states('sensor.chauffage_temp_ext_source') == cible
+                         and states('input_text.chauffage_sondeext_notification_session') == nouvelle_session }}
+                then:
+                  - service: script.chauffage_notification_mobile
+                    continue_on_error: true
+                    data:
+                      personne: '{{ repeat.item.personne }}'
+                      reference: '{{ ''melleray|temp_ext|1|'' ~ token ~ ''|'' ~ cible ~ ''|'' ~ repeat.item.personne
+                        }}'
+                      message: '{{ texte }}'
+                      title: '{{ titre }}'
+                      options:
+                        persistent: '{{ cible != ''owm'' }}'
+                        sticky: '{{ cible != ''owm'' }}'
+                        timeout: '{{ 120 if cible == ''owm'' else 0 }}'
+    - service: logbook.log
+      continue_on_error: true
+      data:
+        name: Température extérieure — notifications
+        message: 'Épisode température extérieure : {{ ancien_etat or ''initialisation'' }} → {{ cible }} ; {{ token
+          }}.'
+  mode: queued
+  max: 20
+  max_exceeded: warning
+- id: chauffage_sondeext_notifications_reception
+  alias: 'Chauffage — Température extérieure : retirer les messages périmés à réception'
+  trigger:
+    - platform: event
+      event_type: mobile_app_notification_received
+  action:
+    - variables:
+        destinataires: '{{ state_attr(''sensor.chauffage_notifications_configuration'', ''destinataires'') | default([],
+          true) }}'
+        groupe: '{{ state_attr(''sensor.chauffage_notifications_configuration'', ''utilisateurs'') | default(''group.mell_utilisateurs'',
+          true) }}'
+        reference: '{{ trigger.event.data.get(''group'', '''') | string }}'
+        tag_recu: '{{ trigger.event.data.get(''tag'', '''') | string }}'
+        emission: '{{ trigger.event.data.get(''when'', 0) | float(0) }}'
+    - if:
+        - condition: template
+          value_template: '{{ tag_recu == ''temp_ext_fallback'' and trigger.event.data.get(''message'', '''') !=
+            ''clear_notification'' }}'
+      then:
+        - repeat:
+            for_each:
+              - 2
+              - 5
+            sequence:
+              - delay:
+                  seconds: '{{ repeat.item }}'
+              - repeat:
+                  for_each: '{{ destinataires }}'
+                  sequence:
+                    - service: script.chauffage_notification_mobile
+                      continue_on_error: true
+                      data:
+                        personne: '{{ repeat.item.personne }}'
+                        reference: temp_ext_fallback
+                        message: clear_notification
+                        title: ''
+                        options: {}
+                        legacy: true
+        - service: logbook.log
+          continue_on_error: true
+          data:
+            name: Température extérieure — notifications
+            message: Retrait demandé d'un ancien message météo reçu tardivement.
+        - stop: Ancien protocole traité sans toucher aux nouveaux tags.
+    - variables:
+        champs: '{{ reference.split(''|'') }}'
+    - condition: template
+      value_template: |-
+        {{ champs | count == 6 and champs[:3] == ['melleray', 'temp_ext', '1']
+           and champs[3] is match('^[0-9]{20}-[0-9]{6}$')
+           and champs[4] in ['owm', 'mf', 'local', 'secours_0']
+           and champs[5] is match('^person[.][a-z0-9_]+$')
+           and tag_recu == 'mell_' ~ (reference | sha256)[:40]
+           and trigger.event.data.get('message', '') != 'clear_notification' }}
+    - variables:
+        personne: '{{ champs[5] }}'
+        session_recue: '{{ champs[3] ~ ''|'' ~ champs[4] }}'
+        etat_recu: '{{ champs[4] }}'
+    - condition: template
+      value_template: '{{ personne in (destinataires | map(attribute=''personne'') | list) }}'
+    - service: logbook.log
+      continue_on_error: true
+      data:
+        name: Température extérieure — notifications
+        message: Accusé météo reçu pour {{ personne }} ; délai {{ (as_timestamp(now()) - emission) | round(1) }}
+          s.
+    - repeat:
+        for_each:
+          - 2
+          - 5
+        sequence:
+          - delay:
+              seconds: '{{ repeat.item }}'
+          - if:
+              - condition: template
+                value_template: |-
+                  {{ states('input_text.chauffage_sondeext_notification_session') != session_recue
+                     or (states('sensor.chauffage_temp_ext_source') != etat_recu
+                         and states['sensor.chauffage_temp_ext_source'] is not none
+                         and (as_timestamp(now()) - as_timestamp(states['sensor.chauffage_temp_ext_source'].last_changed)) >= 30)
+                     or not is_state(personne, 'home')
+                     or personne not in (expand(groupe) | map(attribute='entity_id') | list)
+                     or emission <= 0 or emission > as_timestamp(now()) + 60
+                     or (as_timestamp(now()) - emission) > 120 }}
+            then:
+              - service: script.chauffage_notification_mobile
+                continue_on_error: true
+                data:
+                  personne: '{{ personne }}'
+                  reference: '{{ reference }}'
+                  message: clear_notification
+                  title: ''
+                  options: {}
+              - service: logbook.log
+                continue_on_error: true
+                data:
+                  name: Température extérieure — notifications
+                  message: Retrait du message météo périmé demandé pour {{ personne }} ; {{ session_recue }}.
+  mode: parallel
+  max: 30
+  max_exceeded: warning

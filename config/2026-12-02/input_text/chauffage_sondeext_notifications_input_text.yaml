@@ -1,0 +1,7 @@
+# Mémoire token|étape ; ne pas définir initial pour conserver l'épisode après redémarrage.
+
+chauffage_sondeext_notification_session:
+  name: Temp Ext - épisode des notifications
+  max: 255
+  mode: text
+  icon: mdi:message-badge-outline

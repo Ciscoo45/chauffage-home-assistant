@@ -1,0 +1,75 @@
+{# MELL-014 — même sélection, validation et profils pour envoi et reçu Android. #}
+{% macro ecowatt_notifications_profils(returns) -%}
+  {% set ns = namespace(p={}) %}
+  {% for nom in ['michel', 'ciscoo'] %}
+    {% set base = 'ecowatt_notifications_' ~ nom %}
+    {% set cfg = dict(actif='input_boolean.' ~ base ~ '_actives',
+        couleurs={0:'input_boolean.' ~ base ~ '_vert',2:'input_boolean.' ~ base ~ '_orange',3:'input_boolean.' ~ base ~ '_rouge'},
+        destinataires='input_select.' ~ base ~ '_destinataires',
+        memoire='input_text.' ~ base) %}
+    {% set ns.p = dict(ns.p, **{'person.' ~ nom:cfg}) %}
+  {% endfor %}
+  {% do returns(ns.p) %}
+{%- endmacro %}
+
+{% macro ecowatt_notification_signal(returns) -%}
+  {% set selection = states('input_select.ecowatt_source_signal') %}
+  {% set manuels = {'Manuel - Signal Vert':0,'Manuel - Pas de signal':1,
+      'Manuel - Signal Orange':2,'Manuel - Signal Rouge':3} %}
+  {% set force = selection in manuels and is_state('input_boolean.ecowatt_test_notifications','on') %}
+  {% set source = 'sensor.ecowatt_signal_chauffage' if force else 'sensor.ecowatt_signal_courant' %}
+  {% set code = state_attr(source,'level_code') | int(-1) %}
+  {% set session = state_attr(source,'session_test') | int(0) if force else 0 %}
+  {% set activation = as_timestamp(states['input_boolean.ecowatt_test_notifications'].last_changed,0) | int
+      if force and states['input_boolean.ecowatt_test_notifications'] is not none else 0 %}
+  {% set debut = as_timestamp(state_attr(source,'period_start'),0) %}
+  {% set fin = as_timestamp(state_attr(source,'period_end'),0) %}
+  {% set generation = as_timestamp(state_attr(source,'generation_time'),0) %}
+  {% set ts = as_timestamp(now()) %}
+  {% set coherent = not force or (state_attr(source,'mode_source') == 'Manuel'
+      and state_attr(source,'selection_source') == selection and code == manuels[selection]
+      and 0 < session <= ts + 60) %}
+  {% set valide = coherent and state_attr(source,'valide') == true and code in [0,1,2,3]
+      and states(source) == {0:'Vert',1:'Normal',2:'Orange',3:'Rouge'}.get(code,'')
+      and 0 < debut <= ts < fin and 0 < generation <= ts + 60 %}
+  {% set origine = ('Manuel|' ~ session ~ '|' ~ activation) if force else 'RTE' %}
+  {% do returns(dict(source=source,force=force,code=code,valide=valide,
+      couleur={0:'Vert',1:'Normal',2:'Orange',3:'Rouge'}.get(code,'Indisponible'),
+      origine=origine,signature=origine ~ '|' ~ code,
+      debut=debut,fin=fin,validite=[[fin-ts,0] | max,120] | min | int)) %}
+{%- endmacro %}
+
+{% macro ecowatt_notification_profil_autorise(personne, cfg, code, returns) -%}
+  {% set registre = state_attr('sensor.chauffage_notifications_configuration','destinataires') | default([],true) %}
+  {% set groupe = state_attr('sensor.chauffage_notifications_configuration','utilisateurs') | default('group.mell_utilisateurs',true) %}
+  {% set destinataires = states(cfg.destinataires) %}
+  {% set correspondance = registre is iterable and registre is not string and registre is not mapping
+      and registre | selectattr('personne','eq',personne) | list | count == 1 %}
+  {% set autorise = is_state('input_boolean.ecowatt_notifications_reglages_initialises','on')
+      and is_state('input_boolean.ecowatt_notifications_actives','on') and is_state(cfg.actif,'on')
+      and code in [0,2,3] and is_state(cfg.couleurs.get(code,''),'on')
+      and destinataires in ['Appareils présents','Tous les appareils']
+      and (destinataires == 'Tous les appareils' or is_state(personne,'home'))
+      and correspondance and personne in (expand(state_attr(groupe,'entity_id') | default([],true))
+          | selectattr('entity_id','match','^person[.]') | map(attribute='entity_id') | list) %}
+  {% do returns(autorise) %}
+{%- endmacro %}
+
+{% macro ecowatt_notification_autorisee(personne, cfg, attendu, returns) -%}
+  {% set courant = (ecowatt_notification_signal | as_function)() %}
+  {% do returns(courant.valide and courant.signature == attendu.signature
+      and (ecowatt_notification_profil_autorise | as_function)(personne,cfg,courant.code)) %}
+{%- endmacro %}
+
+{% macro ecowatt_notification_grace(personne, cfg, episode, returns) -%}
+  {# Conserver seulement un affichage existant pendant le passage de l'heure RTE.
+     Aucun envoi n'utilise cette grâce ; Normal, les tests et les profils OFF l'excluent. #}
+  {% set courant = (ecowatt_notification_signal | as_function)() %}
+  {% set ts = as_timestamp(now()) %}
+  {% do returns(episode is mapping and not courant.valide and courant.origine == 'RTE'
+      and episode.get('signature','') == 'RTE|' ~ episode.get('code',-1)
+      and states(courant.source) != 'Normal'
+      and (courant.code not in [0,1,2,3] or courant.code == episode.get('code',-1))
+      and 0 <= ts - (episode.get('fin',0) | float(0)) <= 60
+      and (ecowatt_notification_profil_autorise | as_function)(personne,cfg,episode.get('code',-1))) %}
+{%- endmacro %}

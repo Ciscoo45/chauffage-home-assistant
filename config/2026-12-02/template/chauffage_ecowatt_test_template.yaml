@@ -1,0 +1,62 @@
+################################################################################
+### MELL-014 — SIGNAL EFFECTIF AUTO / MANUEL, UN SEUL SÉLECTEUR
+### template: !include_dir_merge_list template/
+################################################################################
+# Le signal RTE réel reste intact. Auto est rétabli à chaque démarrage.
+# La session de test est conservée lors d'un changement de couleur manuelle :
+# les durées Orange/Rouge restent indépendantes, comme avec le vrai signal.
+# Auto puis Manuel ouvre une nouvelle session. Le créneau manuel expire sous
+# 120 secondes si ce template cesse de s'actualiser.
+- trigger:
+    - platform: state
+      entity_id:
+        - sensor.ecowatt_signal_courant
+        - input_select.ecowatt_source_signal
+    - platform: homeassistant
+      event: start
+    - platform: time_pattern
+      seconds: "/30"
+  action:
+    - variables:
+        _signal: >-
+          {%- set selection = states('input_select.ecowatt_source_signal') -%}
+          {%- set choix = {'Manuel - Signal Vert':0, 'Manuel - Pas de signal':1,
+              'Manuel - Signal Orange':2, 'Manuel - Signal Rouge':3} -%}
+          {%- set manuel = selection in choix -%}
+          {%- set automatique = selection == 'Auto (reçu de EcoWatt RTE)' -%}
+          {%- set mode = 'Manuel' if manuel else 'Auto' if automatique else 'Indisponible' -%}
+          {%- set e = 'sensor.ecowatt_signal_courant' -%}
+          {%- set t = now() -%}
+          {%- set instant = as_timestamp(t) | int -%}
+          {%- set ancien_mode = state_attr('sensor.ecowatt_signal_chauffage', 'mode_source') -%}
+          {%- set ancienne_session = state_attr('sensor.ecowatt_signal_chauffage', 'session_test') | int(0) -%}
+          {%- set session = (ancienne_session if ancien_mode == 'Manuel'
+              and 0 < ancienne_session <= instant else instant) if manuel else 0 -%}
+          {%- set code = choix[selection] if manuel else state_attr(e, 'level_code') | int(-1) if automatique else -1 -%}
+          {%- set debut = t.isoformat() if manuel else state_attr(e, 'period_start') -%}
+          {%- set fin = (t + timedelta(seconds=120)).isoformat() if manuel else state_attr(e, 'period_end') -%}
+          {%- set generation = t.isoformat() if manuel else state_attr(e, 'generation_time') -%}
+          {%- set valide = mode in ['Auto', 'Manuel'] and code in [0,1,2,3]
+              and (session > 0 if manuel else state_attr(e, 'valide') == true)
+              and 0 < as_timestamp(debut, 0) <= as_timestamp(t) < as_timestamp(fin, 0)
+              and 0 < as_timestamp(generation, 0) <= as_timestamp(t) + 60 -%}
+          {{- dict(etat={0:'Vert',1:'Normal',2:'Orange',3:'Rouge'}[code] if valide else 'Indisponible',
+              valide=valide, level_code=code if valide else -1, mode_source=mode,
+              selection_source=selection, session_test=session, period_start=debut,
+              period_end=fin, generation_time=generation) -}}
+  sensor:
+    - name: EcoWatt signal chauffage
+      unique_id: ecowatt_signal_chauffage
+      default_entity_id: sensor.ecowatt_signal_chauffage
+      state: "{{ _signal.etat }}"
+      icon: "{{ 'mdi:test-tube' if _signal.mode_source == 'Manuel' else 'mdi:transmission-tower' }}"
+      attributes:
+        mode_source: "{{ _signal.mode_source }}"
+        selection_source: "{{ _signal.selection_source }}"
+        session_test: "{{ _signal.session_test }}"
+        level_code: "{{ _signal.level_code }}"
+        valide: "{{ _signal.valide }}"
+        period_start: "{{ _signal.period_start }}"
+        period_end: "{{ _signal.period_end }}"
+        generation_time: "{{ _signal.generation_time }}"
+        source_reelle: "{{ 'sensor.ecowatt_signal_courant' }}"

@@ -1,0 +1,114 @@
+################################################################################
+### BOOST — Retrait des notifications reçues après leur période de validité
+### automation: !include_dir_merge_list automation/
+################################################################################
+# Complément du blueprint Boost v1.18 (protocole 117 conservé). Aucun chauffage commandé.
+# Le tag court convient aussi à APNs ; group porte la référence complète.
+# when contient l'heure de la demande d'envoi. Accusés Android seulement.
+# Le contrôle est séparé du Boost pour ne pas retarder un bouton physique.
+# Android émet son accusé AVANT l'affichage : retrait à +2s, puis vérification
+# et éventuel second retrait à +7s, toujours du tag reçu et jamais d'un nouveau.
+
+- id: chauffage_boost_notifications_reception
+  alias: "Chauffage — Boost : retirer les notifications périmées à réception"
+  description: >-
+    Contrôle les accusés de réception Android du Boost v1.18. Retire les anciens
+    messages si le Boost est arrêté, expiré, remplacé ou livré après deux minutes.
+    Ne peut ni démarrer, ni arrêter, ni prolonger un chauffage.
+  trigger:
+    - platform: event
+      event_type: mobile_app_notification_received
+  condition:
+    - condition: template
+      value_template: >-
+        {{ ((trigger.event.data.get('group', '') | string).startswith('melleray|boost|117|')
+            or (trigger.event.data.get('tag', '') | string).startswith('melleray|boost|116|'))
+           and trigger.event.data.get('message', '') != 'clear_notification' }}
+  action:
+    - variables:
+        tag_recu: "{{ trigger.event.data.get('tag', '') | string }}"
+        ancien_format: "{{ tag_recu.startswith('melleray|boost|116|') }}"
+        reference_recue: >-
+          {{ tag_recu if ancien_format else trigger.event.data.get('group', '') | string }}
+        elements: "{{ reference_recue.split('|') }}"
+    # Valider la forme avant tout accès par indice ou service dynamique.
+    - condition: template
+      value_template: >-
+        {{ elements | count == 12
+           and elements[:2] == ['melleray', 'boost']
+           and ((ancien_format and elements[2] == '116')
+                or (not ancien_format and elements[2] == '117'
+                    and tag_recu == 'mell_' ~ (reference_recue | sha256)[:40]))
+           and elements[3] is match('^input_boolean[.][a-z0-9_]+$')
+           and elements[4] is match('^timer[.][a-z0-9_]+$')
+           and elements[5] is match('^input_datetime[.][a-z0-9_]+$')
+           and elements[6] == 'input_text.' ~ elements[3].split('.', 1)[1] ~ '_notification_session'
+           and elements[7] is match('^group[.][a-z0-9_]+$')
+           and elements[8] is match('^[a-z0-9_]+$')
+           and elements[9] is match('^[0-9]{20}-[0-9]{6}$')
+           and elements[10] is match('^[0-9]{1,12}$')
+           and elements[10] | int(0) > 0
+           and elements[11] is match('^person[.][a-z0-9_]+$') }}
+    - variables:
+        boost: "{{ elements[3] }}"
+        minuteur: "{{ elements[4] }}"
+        heure_fin: "{{ elements[5] }}"
+        session_helper: "{{ elements[6] }}"
+        groupe: "{{ elements[7] }}"
+        session_recue: "{{ elements[9] }}"
+        revision: "{{ elements[10] | int(0) }}"
+        personne: "{{ elements[11] }}"
+        emission: "{{ trigger.event.data.get('when', 0) | float(0) }}"
+    - condition: template
+      value_template: >-
+        {{ personne in ((state_attr('sensor.chauffage_notifications_configuration', 'destinataires')
+           | default([], true)) | map(attribute='personne') | list) }}
+    - service: logbook.log
+      continue_on_error: true
+      data:
+        name: "Boost — accusé de réception mobile"
+        entity_id: "{{ boost }}"
+        message: >-
+          Accusé reçu pour la fin {{ revision | timestamp_custom('%H:%M:%S', true) }} ;
+          délai depuis la demande {{ [now().timestamp() - emission, 0] | max | round(1) }} s.
+    - repeat:
+        for_each: [2, 5]
+        sequence:
+          - delay:
+              seconds: "{{ repeat.item }}"
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ ancien_format
+                     or not is_state(boost, 'on')
+                     or not is_state(minuteur, 'active')
+                     or states(session_helper) != session_recue
+                     or not is_state(personne, 'home')
+                     or personne not in (expand(state_attr(groupe, 'entity_id') | default([], true))
+                        | map(attribute='entity_id') | list)
+                     or as_timestamp(states(heure_fin), 0) | int(0) != revision
+                     or revision <= now().timestamp()
+                     or emission <= 0
+                     or emission > now().timestamp() + 60
+                     or now().timestamp() - emission > 120 }}
+            then:
+              # Seulement le destinataire de ce reçu, y compris s'il est parti.
+              # Le même message reçu à temps par une autre personne reste visible.
+              - service: script.chauffage_notification_mobile
+                continue_on_error: true
+                data:
+                  personne: "{{ personne }}"
+                  title: ""
+                  message: clear_notification
+                  reference: "{{ reference_recue }}"
+                  legacy_android: "{{ ancien_format }}"
+                  options: {}
+              - service: logbook.log
+                continue_on_error: true
+                data:
+                  name: "Boost — notification périmée"
+                  entity_id: "{{ boost }}"
+                  message: "Réception tardive ou état périmé ; effacement demandé pour {{ revision }}."
+  mode: parallel
+  max: 30
+  max_exceeded: warning

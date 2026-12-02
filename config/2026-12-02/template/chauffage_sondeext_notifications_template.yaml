@@ -1,0 +1,26 @@
+# Diagnostic : mêmes critères que chauffage_sondeextconsolidee_fallback_template.yaml.
+# owm = ressenti OWM ; mf = température ressentie Météo-France ; local = sonde extérieure.
+# secours_0 = aucune des trois sources utilisable. Les alertes attendent 30 s stables.
+
+- sensor:
+    - name: 'Temp Ext : source retenue (diagnostic)'
+      unique_id: chauffage_temp_ext_source
+      default_entity_id: sensor.chauffage_temp_ext_source
+      icon: mdi:weather-cloudy-alert
+      state: |-
+        {% set owm = states('sensor.openweathermap_feels_like_temperature') | float(none) %}
+        {% set locale = states('sensor.temperature_sonoff_exterieur') | float(none) %}
+        {% set mf_brute = state_attr('weather.saint_denis_en_val', 'apparent_temperature') %}
+        {% set mf_unite = state_attr('weather.saint_denis_en_val', 'temperature_unit') %}
+        {% set meteo_france = none %}
+        {% if has_value('weather.saint_denis_en_val') and is_number(mf_brute) %}
+          {% set mf_valeur = mf_brute | float %}
+          {% if mf_unite == '°C' %}
+            {% set meteo_france = mf_valeur %}
+          {% elif mf_unite == '°F' %}
+            {% set meteo_france = (mf_valeur - 32) * 5 / 9 %}
+          {% elif mf_unite == 'K' %}
+            {% set meteo_france = mf_valeur - 273.15 %}
+          {% endif %}
+        {% endif %}
+        {{ 'owm' if owm is not none else ('mf' if meteo_france is not none else ('local' if locale is not none else 'secours_0')) }}

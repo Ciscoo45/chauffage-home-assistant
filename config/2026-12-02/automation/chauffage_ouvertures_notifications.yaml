@@ -1,0 +1,386 @@
+################################################################################
+### OUVERTURES v4 — Notifications Android / iOS via l'émetteur commun
+################################################################################
+# Remplace la livraison précédente (mêmes ids). Aucun service de chauffage ici.
+# Registre unique : sensor.chauffage_notifications_configuration.
+# Référence longue en group ; tag court mell_ + SHA-256 tronqué à 40 caractères.
+# Le script commun contrôle destinataire, présence, plateformes et enveloppe APNs.
+# Migration v1/v2 : tag court littéral, legacy:true. Migration v3 : tag long
+# littéral, legacy_android:true uniquement vers les appareils Android déclarés.
+# Un épisode déjà traité reste verrouillé jusqu'à fermeture/arrêt confirmé.
+# Reçus Android : contrôle du hash, puis retrait ciblé à +2s et +7s. Un reçu v3
+# tardif est supprimé par sa référence littérale, jamais par un hash incorrect.
+# Les helpers de mémoire et leurs noms restent inchangés.
+# Correctif 24/11 : tirages courts compatibles avec le sandbox HA ; un helper
+# existant mais encore unknown peut recevoir sa première valeur. L'écriture
+# est vérifiée avant de verrouiller ou d'envoyer un nouvel épisode.
+
+- id: chauffage_ouvertures_notifications
+  alias: 'Chauffage — Ouvertures : notifier la suspension aux présents'
+  description: Une alerte par contact physique et épisode, priorité haute, accusé de réception et retrait ciblé
+    des messages périmés.
+  trigger:
+  - platform: state
+    entity_id: sensor.chauffage_ouvertures
+    id: tableau_ouvertures
+  - platform: time_pattern
+    seconds: /10
+    id: verification_periodique
+  - platform: homeassistant
+    event: start
+    id: demarrage
+  - platform: event
+    event_type: automation_reloaded
+    id: rechargement
+  action:
+  - variables:
+      configuration: >-
+        {{ state_attr('sensor.chauffage_ouvertures', 'configuration')
+           | default([], true) }}
+      utilisateurs: '{{ state_attr(''sensor.chauffage_notifications_configuration'', ''utilisateurs'') | default(''group.mell_utilisateurs'',
+        true) }}'
+      delai_secondes: >-
+        {{ [state_attr('sensor.chauffage_ouvertures', 'delai_secondes')
+            | int(60), 60] | max }}
+      interrupteur_global: >-
+        {{ state_attr('sensor.chauffage_ouvertures', 'interrupteur_global')
+           | default('binary_sensor.fenetre_virtuelle', true) }}
+      snapshot_vue: >-
+        {% if trigger is defined
+              and (trigger.id | default('')) == 'tableau_ouvertures'
+              and trigger.to_state is defined
+              and trigger.to_state is not none %}
+          {{ trigger.to_state.attributes }}
+        {% else %}
+          {{ {} }}
+        {% endif %}
+      snapshot_avant: >-
+        {% if trigger is defined
+              and (trigger.id | default('')) == 'tableau_ouvertures'
+              and trigger.from_state is defined
+              and trigger.from_state is not none %}
+          {{ trigger.from_state.attributes }}
+        {% else %}
+          {{ {} }}
+        {% endif %}
+      fermetures_confirmees: >-
+        {{ (snapshot_vue.get('fermees', []) | default([], true))
+           | reject('in', snapshot_avant.get('fermees', [])
+                          | default([], true)) | list }}
+      destinataires_config: '{{ state_attr(''sensor.chauffage_notifications_configuration'', ''destinataires'')
+        | default([], true) }}'
+  - repeat:
+      for_each: '{{ configuration }}'
+      sequence:
+      - variables:
+          ouvrant: '{{ repeat.item }}'
+          capteur: '{{ repeat.item.capteur }}'
+          verrou: '{{ repeat.item.verrou }}'
+          tag_episode: '{{ states(repeat.item.notification_tag) }}'
+          episode_champs: '{{ tag_episode.split(''|'') }}'
+          episode_ancien: '{{ episode_champs | count == 5 and episode_champs[:3] == [''melleray'', ''ouverture'',
+            ''3''] and episode_champs[3] == ouvrant.cle and episode_champs[4] is match(''^[0-9]{20}-[0-9]{6}$'')
+            }}'
+          episode_courant: '{{ episode_champs | count == 5 and episode_champs[:3] == [''melleray'', ''ouverture'',
+            ''4''] and episode_champs[3] == ouvrant.cle and episode_champs[4] is match(''^[0-9]{20}-[0-9]{6}$'')
+            }}'
+      - if:
+        - condition: template
+          value_template: >-
+            {{ (trigger is defined and (trigger.id | default('')) in ['demarrage', 'rechargement'])
+               or ((snapshot_avant.get('notifications_destinataires', [])
+                     | default([], true) | count) == 0
+                   and (snapshot_vue.get('notifications_destinataires', [])
+                        | default([], true) | count) > 0) }}
+        then:
+        - variables:
+            tags_anciens: '{{ ((ouvrant.get(''migrations'', []) | map(attribute=''tag'') | list) + [''chauffage_ouverture_''
+              ~ ouvrant.cle]) | unique | list }}'
+        - repeat:
+            for_each: '{{ tags_anciens }}'
+            sequence:
+            - variables:
+                ancien_tag: '{{ repeat.item }}'
+            - repeat:
+                for_each: '{{ destinataires_config }}'
+                sequence:
+                - service: script.chauffage_notification_mobile
+                  continue_on_error: true
+                  data:
+                    personne: '{{ repeat.item.personne }}'
+                    title: ''
+                    message: clear_notification
+                    reference: '{{ ancien_tag }}'
+                    options: {}
+                    legacy: true
+        - if:
+          - condition: template
+            value_template: '{{ episode_ancien }}'
+          then:
+          - repeat:
+              for_each: '{{ destinataires_config }}'
+              sequence:
+              - service: script.chauffage_notification_mobile
+                continue_on_error: true
+                data:
+                  personne: '{{ repeat.item.personne }}'
+                  title: ''
+                  message: clear_notification
+                  reference: '{{ tag_episode ~ ''|'' ~ repeat.item.personne }}'
+                  options: {}
+                  legacy_android: true
+        - repeat:
+            for_each: '{{ ouvrant.get(''migrations'', []) }}'
+            sequence:
+            - if:
+              - condition: template
+                value_template: '{{ is_state(repeat.item.verrou, ''on'') }}'
+              then:
+              - service: input_boolean.turn_off
+                target:
+                  entity_id: '{{ repeat.item.verrou }}'
+        - service: logbook.log
+          continue_on_error: true
+          data:
+            name: Chauffage - notifications
+            message: Migration des tags historiques demandée pour {{ ouvrant.nom }}.
+      - variables:
+          toutes_pieces_arretees: >-
+            {% set controle = namespace(ok=(ouvrant.pieces | count > 0)) %} {% for piece in ouvrant.pieces %}
+              {% if states(piece.mode) not in ['Arret', 'Arrêt'] %}
+                {% set controle.ok = false %}
+              {% endif %}
+            {% endfor %} {{ controle.ok }}
+          arret_total_capture: >-
+            {% set avant = snapshot_avant.get('modes_arret', [])
+                           | default([], true) %}
+            {% set apres = snapshot_vue.get('modes_arret', [])
+                           | default([], true) %}
+            {% set controle = namespace(
+              avant=(ouvrant.pieces | count > 0),
+              apres=(ouvrant.pieces | count > 0)
+            ) %} {% for piece in ouvrant.pieces %}
+              {% if piece.cle not in avant %}
+                {% set controle.avant = false %}
+              {% endif %}
+              {% if piece.cle not in apres %}
+                {% set controle.apres = false %}
+              {% endif %}
+            {% endfor %} {{ controle.apres and not controle.avant }}
+          pieces_suspendues: &pieces_suspendues_confirmees >-
+            {% set resultat = namespace(noms=[]) %} {% if capteur != interrupteur_global
+                  and is_state(capteur, 'on')
+                  and is_state(interrupteur_global, 'off')
+                  and (as_timestamp(now())
+                       - as_timestamp(states[capteur].last_changed))
+                      >= (delai_secondes | int(60)) %}
+              {% for piece in ouvrant.pieces %}
+                {% set controle = namespace(
+                  radiateurs_ok=(piece.radiateurs | count > 0)
+                ) %}
+                {% for radiateur in piece.radiateurs %}
+                  {% if states(radiateur.entity_id)
+                        in ['unknown', 'unavailable'] %}
+                    {% set controle.radiateurs_ok = false %}
+                  {% elif radiateur.get('attribut_arret') %}
+                    {% if not is_state_attr(
+                      radiateur.entity_id, radiateur.attribut_arret,
+                      radiateur.etat_arret
+                    ) %}
+                      {% set controle.radiateurs_ok = false %}
+                    {% endif %}
+                  {% elif not is_state(
+                    radiateur.entity_id, radiateur.etat_arret
+                  ) %}
+                    {% set controle.radiateurs_ok = false %}
+                  {% endif %}
+                {% endfor %}
+                {% if states(piece.mode)
+                      in ['Presence', 'Absence', 'Manuel', 'Hors-gel']
+                      and is_state(piece.tpi, 'on')
+                      and is_state(piece.etat_ouverture, 'chauffage_coupe')
+                      and is_number(states(piece.puissance))
+                      and (states(piece.puissance) | float(-1)) == 0
+                      and controle.radiateurs_ok %}
+                  {% set resultat.noms = resultat.noms + [piece.nom] %}
+                {% endif %}
+              {% endfor %}
+            {% endif %} {{ resultat.noms | unique | list }}
+      - choose:
+        - conditions:
+          - condition: template
+            value_template: >-
+              {{ is_state(verrou, 'on') and destinataires_config | count > 0
+                 and (is_state(capteur, 'off')
+                      or ouvrant.cle in fermetures_confirmees
+                      or (toutes_pieces_arretees | bool)
+                      or (arret_total_capture | bool)) }}
+          sequence:
+          - variables:
+              tag_episode: '{{ states(ouvrant.notification_tag) }}'
+          - repeat:
+              for_each: '{{ destinataires_config }}'
+              sequence:
+              - service: script.chauffage_notification_mobile
+                continue_on_error: true
+                data:
+                  personne: '{{ repeat.item.personne }}'
+                  title: ''
+                  message: clear_notification
+                  reference: '{{ tag_episode ~ ''|'' ~ repeat.item.personne if episode_courant or episode_ancien
+                    else ''chauffage_ouverture_'' ~ ouvrant.cle }}'
+                  options: {}
+                  legacy: '{{ not episode_courant and not episode_ancien }}'
+                  legacy_android: '{{ episode_ancien }}'
+          - service: input_boolean.turn_off
+            target:
+              entity_id: '{{ verrou }}'
+          - service: logbook.log
+            continue_on_error: true
+            data:
+              name: Chauffage - notifications
+              message: Retrait demandé pour {{ ouvrant.nom }} ; épisode {{ tag_episode }}.
+        - conditions:
+          - condition: template
+            value_template: '{{ is_state(verrou, ''off'') and states[ouvrant.notification_tag] is not none
+              and not is_state(ouvrant.notification_tag, ''unavailable'') and destinataires_config
+              | count > 0 and pieces_suspendues | count > 0 }}'
+          sequence:
+          - variables:
+              token: '{{ now().strftime(''%Y%m%d%H%M%S%f'') ~ ''-'' ~ (100000 + (range(900) | random) * 1000 + (range(1000) | random)) }}'
+          - variables:
+              tag_episode: '{{ ''melleray|ouverture|4|'' ~ ouvrant.cle ~ ''|'' ~ token }}'
+          - service: input_text.set_value
+            continue_on_error: true
+            target:
+              entity_id: '{{ ouvrant.notification_tag }}'
+            data:
+              value: '{{ tag_episode }}'
+          - if:
+            - condition: template
+              value_template: "{{ states(ouvrant.notification_tag) == tag_episode }}"
+            then:
+              - service: input_boolean.turn_on
+                target:
+                  entity_id: '{{ verrou }}'
+              - repeat:
+                  for_each: '{{ destinataires_config }}'
+                  sequence:
+                  - variables:
+                      destination: '{{ repeat.item }}'
+                      pieces_suspendues: *pieces_suspendues_confirmees
+                  - if:
+                    - condition: template
+                      value_template: '{{ is_state(destination.personne, ''home'') and destination.personne in (expand(utilisateurs)
+                        | map(attribute=''entity_id'') | list) and (pieces_suspendues | count > 0) }}'
+                    then:
+                    - service: logbook.log
+                      continue_on_error: true
+                      data:
+                        name: Chauffage - notifications
+                        message: Demande alerte {{ ouvrant.nom }} vers {{ destination.personne }} ; épisode {{ token
+                          }}.
+                    - service: script.chauffage_notification_mobile
+                      continue_on_error: true
+                      data:
+                        personne: '{{ destination.personne }}'
+                        title: Chauffage suspendu — {{ ouvrant.nom }}
+                        message: Chauffage suspendu dans {{ pieces_suspendues | join(' et ') }} à cause de l'ouverture
+                          « {{ ouvrant.nom }} », restée ouverte au moins {{ delai_secondes | int(60) }} secondes.
+                        reference: '{{ tag_episode ~ ''|'' ~ destination.personne }}'
+                        options:
+                          persistent: true
+                          sticky: true
+                          show_when: true
+            else:
+            - service: logbook.log
+              continue_on_error: true
+              data:
+                name: Chauffage - notifications
+                message: "Épisode non mémorisé pour {{ ouvrant.nom }} ; vérifier {{ ouvrant.notification_tag }}. Aucune alerte envoyée, verrou conservé désactivé."
+  mode: queued
+  max: 20
+  max_exceeded: silent
+- id: chauffage_ouvertures_notifications_reception
+  alias: 'Chauffage — Ouvertures : retirer les notifications reçues trop tard'
+  description: 'Reçus Android : vérifier groupe et empreinte du tag court ; retirer seulement le message périmé
+    du destinataire. Migration des anciens tags v3 littéraux. Aucun chauffage commandé.'
+  trigger:
+  - platform: event
+    event_type: mobile_app_notification_received
+  action:
+  - variables:
+      configuration: >-
+        {{ state_attr('sensor.chauffage_ouvertures', 'configuration')
+           | default([], true) }}
+      utilisateurs: '{{ state_attr(''sensor.chauffage_notifications_configuration'', ''utilisateurs'') | default(''group.mell_utilisateurs'',
+        true) }}'
+      delai_secondes: >-
+        {{ [state_attr('sensor.chauffage_ouvertures', 'delai_secondes')
+            | int(60), 60] | max }}
+      interrupteur_global: >-
+        {{ state_attr('sensor.chauffage_ouvertures', 'interrupteur_global')
+           | default('binary_sensor.fenetre_virtuelle', true) }}
+      destinataires_config: '{{ state_attr(''sensor.chauffage_notifications_configuration'', ''destinataires'')
+        | default([], true) }}'
+      tag_recu: '{{ trigger.event.data.get(''tag'', '''') | string }}'
+      groupe_recu: '{{ trigger.event.data.get(''group'', '''') | string }}'
+      ancien_format: '{{ tag_recu.startswith(''melleray|ouverture|3|'') }}'
+      reference_recue: '{{ tag_recu if ancien_format else groupe_recu }}'
+      champs: '{{ reference_recue.split(''|'') }}'
+      protocole_ok: '{{ champs | count == 6 and champs[:2] == [''melleray'', ''ouverture''] and champs[2] == (''3''
+        if ancien_format else ''4'') and champs[4] is match(''^[0-9]{20}-[0-9]{6}$'') and champs[5] is match(''^person[.][a-z0-9_]+$'')
+        and (ancien_format or tag_recu == ''mell_'' ~ (reference_recue | sha256)[:40]) }}'
+      cle_recue: '{{ champs[3] if protocole_ok else '''' }}'
+      personne_recue: '{{ champs[5] if protocole_ok else '''' }}'
+      base_recue: '{{ champs[:5] | join(''|'') if protocole_ok else '''' }}'
+      ouvrant: '{{ configuration | selectattr(''cle'', ''equalto'', cle_recue) | first | default({}) }}'
+      destination: '{{ destinataires_config | selectattr(''personne'', ''equalto'', personne_recue) | first | default({})
+        }}'
+  - condition: template
+    value_template: '{{ protocole_ok and ouvrant != {} and destination != {} and trigger.event.data.get(''message'',
+      '''') != ''clear_notification'' }}'
+  - variables:
+      capteur: '{{ ouvrant.capteur }}'
+      horodatage_recu: '{{ trigger.event.data.get(''when'', 0) | float(0) }}'
+  - service: logbook.log
+    continue_on_error: true
+    data:
+      name: Chauffage - notifications
+      message: Accusé reçu pour {{ ouvrant.nom }} vers {{ destination.personne }} ; délai {{ (as_timestamp(now()) - horodatage_recu) | int }} s ; référence {{ reference_recue }}.
+  - repeat:
+      for_each:
+      - 2
+      - 5
+      sequence:
+      - delay:
+          seconds: '{{ repeat.item }}'
+      - variables:
+          pieces_suspendues: *pieces_suspendues_confirmees
+      - variables:
+          notification_valide: '{{ not ancien_format and 0 <= (as_timestamp(now()) - horodatage_recu) <= 120 and
+            is_state(ouvrant.verrou, ''on'') and states(ouvrant.notification_tag) == base_recue and is_state(destination.personne,
+            ''home'') and destination.personne in (expand(utilisateurs) | map(attribute=''entity_id'') | list) and
+            pieces_suspendues | count > 0 }}'
+      - if:
+        - condition: template
+          value_template: '{{ not notification_valide }}'
+        then:
+        - service: script.chauffage_notification_mobile
+          continue_on_error: true
+          data:
+            personne: '{{ destination.personne }}'
+            title: ''
+            message: clear_notification
+            reference: '{{ reference_recue }}'
+            options: {}
+            legacy_android: '{{ ancien_format }}'
+        - service: logbook.log
+          continue_on_error: true
+          data:
+            name: Chauffage - notifications
+            message: 'Réception périmée : retrait ciblé demandé pour {{ ouvrant.nom }} vers {{ destination.personne
+              }} ; référence {{ reference_recue }}.'
+  mode: parallel
+  max: 50
+  max_exceeded: silent

@@ -1,0 +1,55 @@
+################################################################################
+### BOOST — Identifiant persistant de la session de notification
+### input_text: !include_dir_merge_named input_text/
+################################################################################
+# Nom obligatoire : <object_id de l'input_boolean Boost>_notification_session.
+# Le blueprint déduit ce nom : aucun raccordement supplémentaire dans les pièces.
+# Pas de initial : retrouver l'ancien tag après redémarrage pour le retirer,
+# avant de renouveler les commandes d'un Boost encore actif.
+# Les valeurs sont remplies automatiquement. Ajouter un bloc par nouvelle pièce.
+
+boost_chambre_sssol_notification_session:
+  <<: &memoire_session_boost
+    max: 64
+    mode: text
+    icon: mdi:message-badge-outline
+  name: Chambre Ss-Sol - session de notification Boost
+boost_bureau_notification_session:
+  <<: *memoire_session_boost
+  name: Bureau - session de notification Boost
+boost_cuisine_notification_session:
+  <<: *memoire_session_boost
+  name: Cuisine - session de notification Boost
+boost_salon_notification_session:
+  <<: *memoire_session_boost
+  name: Salon - session de notification Boost
+boost_sdb_notification_session:
+  <<: *memoire_session_boost
+  name: SdB - session de notification Boost
+boost_michel_notification_session:
+  <<: *memoire_session_boost
+  name: Michel - session de notification Boost
+boost_voitures_notification_session:
+  <<: *memoire_session_boost
+  name: Voitures - session de notification Boost
+boost_couloir_notification_session:
+  <<: *memoire_session_boost
+  name: Couloir - session de notification Boost
+boost_atelier_notification_session:
+  <<: *memoire_session_boost
+  name: Atelier - session de notification Boost
+boost_garconniere_notification_session:
+  <<: *memoire_session_boost
+  name: Garçonnière - session de notification Boost
+boost_telmo_notification_session:
+  <<: *memoire_session_boost
+  name: Telmo - session de notification Boost
+boost_sdb_etg_notification_session:
+  <<: *memoire_session_boost
+  name: SdB Etg - session de notification Boost
+boost_boites_notification_session:
+  <<: *memoire_session_boost
+  name: Boîtes - session de notification Boost
+boost_couloir_etg_notification_session:
+  <<: *memoire_session_boost
+  name: Couloir Etg - session de notification Boost

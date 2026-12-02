@@ -1,0 +1,31 @@
+################################################################################
+### MELL-008 — NOTIFICATIONS COULEUR TEMPO / ACTIVATIONS
+### input_boolean: !include_dir_merge_named input_boolean/
+################################################################################
+# Préférences sans initial : restaurer les choix après redémarrage.
+# La migration automatique reprend une seule fois les choix communs MELL-005.
+# Le master n'est jamais modifié par la migration, ni lié à Auto-Tempo chauffage.
+
+tempo_notifications_actives:
+  name: Notifications couleur Tempo
+  icon: mdi:bell-outline
+
+# Purement visuel : tiroir fermé après démarrage, sans effet sur les envois.
+tempo_notifications_reglages_affiches:
+  name: Paramétrage notifications Tempo affiché
+  icon: mdi:chevron-down
+  initial: false
+
+# Marque technique : ne pas désactiver pour réinitialiser un choix personnel.
+tempo_notifications_reglages_initialises:
+  name: Tempo — réglages personnels initialisés
+  icon: mdi:cog-check-outline
+
+# Réglages par personne : François correspond à person.ciscoo dans le registre.
+tempo_notifications_michel_actives: &activation_personnelle
+  name: Tempo — notifications Michel
+  icon: mdi:account-bell-outline
+
+tempo_notifications_ciscoo_actives:
+  <<: *activation_personnelle
+  name: Tempo — notifications François

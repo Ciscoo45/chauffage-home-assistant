@@ -1,0 +1,188 @@
+################################################################################
+### MELL-005 — NOTIFICATIONS CHAUFFAGE / TEMPO — Android / iPhone / iPad
+### script: !include_dir_merge_named script/
+################################################################################
+# Les appelants décident si leur épisode est encore valide. Ce script centralise
+# les destinataires, la présence et le transport ; il ne commande aucun chauffage.
+# Appel : personne, title, message, reference, options (facultatif).
+# reference = identifiant complet de l'épisode + destinataire ; stocké dans group
+# pour les accusés Android. tag = empreinte ASCII courte, compatible APNs (45 octets).
+# Le contrôle de réception Android est impossible sur iOS. Les retraits silencieux
+# iOS et l'expiration APNs restent tributaires du transport et du système Apple.
+# Extensions facultatives MELL-005 : présence, durée de validité, retour d'envoi.
+# Les appels existants conservent leurs valeurs par défaut et leur tolérance aux
+# erreurs. retour_statut=true ne confirme que le succès du service notify, jamais
+# la réception sur chaque appareil. Un groupe notify peut réussir partiellement.
+chauffage_notification_mobile:
+  alias: "Chauffage — notification mobile commune"
+  description: >-
+    Envoie aux appareils des personnes du registre et du groupe commun, présentes
+    par défaut ; retire aussi les anciennes notifications après leur départ.
+  mode: parallel
+  max: 50
+  max_exceeded: warning
+  fields:
+    personne:
+      description: "Personne du registre commun, par exemple person.michel"
+      required: true
+      selector:
+        entity:
+          domain: person
+    title:
+      description: Titre du message
+      default: Chauffage Melleray
+      selector:
+        text:
+    message:
+      description: "Texte, ou clear_notification pour un retrait silencieux"
+      required: true
+      selector:
+        text:
+          multiline: true
+    reference:
+      description: Référence complète de l'épisode et de son destinataire
+      required: true
+      selector:
+        text:
+    options:
+      description: "Options visuelles et actions ; transport et tag imposés ici"
+      default: {}
+      selector:
+        object:
+    presents_uniquement:
+      description: "Présence requise ; false permet aussi les membres absents du groupe commun"
+      default: true
+      selector:
+        boolean:
+    validite_secondes:
+      description: "Expiration de transport : 120 s par défaut, au maximum 3600 s ; zéro refuse l'envoi"
+      default: 120
+      selector:
+        number:
+          min: 0
+          max: 3600
+          unit_of_measurement: s
+          mode: box
+    retour_statut:
+      description: "Réponse envoye=true seulement après réussite de notify ; une erreur reste une erreur"
+      default: false
+      selector:
+        boolean:
+    legacy:
+      description: "Migration seulement : retrait d'un ancien tag ASCII de 64 octets maximum"
+      default: false
+      selector:
+        boolean:
+    legacy_android:
+      description: "Migration seulement : retrait d'un ancien tag long sur les seuls Android"
+      default: false
+      selector:
+        boolean:
+  sequence:
+    - variables:
+        _registre: "{{ state_attr('sensor.chauffage_notifications_configuration', 'destinataires') | default([], true) }}"
+        _groupe: "{{ state_attr('sensor.chauffage_notifications_configuration', 'utilisateurs') | default('group.mell_utilisateurs', true) }}"
+        _personne: "{{ personne | default('', true) | string }}"
+        _reference: "{{ reference | default('', true) | string }}"
+        _retrait: "{{ message | default('') == 'clear_notification' }}"
+        _legacy: "{{ legacy | default(false) | bool }}"
+        _legacy_android: "{{ legacy_android | default(false) | bool }}"
+        _options: "{{ options if options is defined and options is mapping else {} }}"
+        _presents_uniquement: "{{ presents_uniquement | default(true) | bool }}"
+        _validite: "{{ [[validite_secondes | default(120) | int(0), 0] | max, 3600] | min }}"
+        _retour_statut: "{{ retour_statut | default(false) | bool }}"
+        _resultat: {envoye: false}
+        _emission: "{{ now().timestamp() | int }}"
+        _destinations: "{{ _registre | selectattr('personne', 'eq', _personne) | list }}"
+    # Une correspondance unique, définie dans notre registre de confiance.
+    - if: >-
+        {{ not (_destinations | count == 1
+          and _personne is match('^person[.][a-z0-9_]+$')
+          and _reference | length > 0 and _reference | length <= 1500) }}
+      then:
+        - stop: Destinataire ou référence invalide
+          response_variable: _resultat
+    - variables:
+        _destination: "{{ _destinations[0] }}"
+        _service: "{{ _destinations[0].service }}"
+        _tag: "{{ _reference if _legacy or _legacy_android else 'mell_' ~ (_reference | sha256)[:40] }}"
+    - if: >-
+        {{ not (_service is match('^notify[.][a-z0-9_]+$')
+           and (not (_legacy or _legacy_android) or _retrait)
+           and (not _legacy or _reference is match('^[ -~]{1,64}$'))
+           and (_retrait or (
+             (not _presents_uniquement or is_state(_personne, 'home'))
+             and _personne in (expand(state_attr(_groupe, 'entity_id') | default([], true))
+               | selectattr('entity_id', 'match', '^person[.]')
+               | map(attribute='entity_id') | list)))) }}
+      then:
+        - stop: Envoi non autorisé pour ce destinataire
+          response_variable: _resultat
+    - choose:
+        # Les anciens tags descriptifs dépassent la limite APNs. Leur migration
+        # ne doit donc jamais passer par un groupe susceptible de contenir iOS.
+        - conditions: "{{ _legacy_android }}"
+          sequence:
+            - repeat:
+                for_each: "{{ _destination.android_services | default([], true) }}"
+                sequence:
+                  - if:
+                      - condition: template
+                        value_template: "{{ repeat.item is match('^notify[.]mobile_app_[a-z0-9_]+$') }}"
+                    then:
+                      - service: "{{ repeat.item }}"
+                        continue_on_error: true
+                        data:
+                          message: clear_notification
+                          data:
+                            tag: "{{ _tag }}"
+                            priority: high
+        - conditions: "{{ _retrait }}"
+          sequence:
+            - service: "{{ _service }}"
+              continue_on_error: true
+              data:
+                message: clear_notification
+                data:
+                  tag: "{{ _tag }}"
+                  priority: high
+                  # Retrait silencieux : priorité APNs 5, sans TTL court.
+                  apns_headers:
+                    apns-priority: "5"
+      default:
+        # Présence ET appartenance au groupe relues juste avant le service.
+        - if: >-
+            {{ not (_validite > 0
+              and (not _presents_uniquement or is_state(_personne, 'home'))
+              and _personne in (expand(state_attr(_groupe, 'entity_id') | default([], true))
+                | selectattr('entity_id', 'match', '^person[.]')
+                | map(attribute='entity_id') | list)) }}
+          then:
+            - stop: Présence, groupe ou validité ne permettent plus cet envoi
+              response_variable: _resultat
+        - variables:
+            _donnees:
+              title: "{{ title | default('Chauffage Melleray', true) }}"
+              message: "{{ message ~ ' · Émis à ' ~ now().strftime('%H:%M') }}"
+              data: >-
+                {{ dict(dict(dict(persistent=true, sticky=true, alert_once=true), **_options),
+                     tag=_tag, group=_reference, priority='high', ttl=_validite * 1000,
+                     confirmation=true, when=_emission,
+                     apns_headers={'apns-priority': '10',
+                       'apns-expiration': (_emission + _validite) | string}) }}
+        - choose:
+            - conditions: "{{ _retour_statut }}"
+              sequence:
+                # Sans continue_on_error : un échec ne doit pas être mémorisé
+                # comme envoyé par l'appelant Tempo. Les autres appels gardent
+                # leur traitement historique ci-dessous.
+                - service: "{{ _service }}"
+                  data: "{{ _donnees }}"
+                - variables:
+                    _resultat: {envoye: true}
+          default:
+            - service: "{{ _service }}"
+              continue_on_error: true
+              data: "{{ _donnees }}"
+    - stop: Traitement de la notification terminé
+      response_variable: _resultat

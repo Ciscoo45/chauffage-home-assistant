@@ -1,0 +1,198 @@
+################################################################################
+### Chauffage by C. — Hors-gel / humidité — proposition sur la version 1.30
+### Paramètres communs, puis réglages par PIÈCE.
+### Généré par tools/generate_helpers.py (modifiable à la main si souhaité).
+################################################################################
+
+# !include_dir_merge_named input_boolean/ : ne pas remettre input_boolean: ici.
+# PAS de initial: false : cela écraserait les choix à chaque redémarrage.
+# L'option démarre OFF à sa première création puis restaure le choix utilisateur.
+# Les deux marqueurs par pièce sont techniques et ne vont pas dans les cartes.
+# L'ancien marqueur conserve son ID pour préserver les minima/cibles déjà réglés.
+# Le nouveau marqueur initialise seulement le plafond local lors d'une migration.
+# Remettre l'ancien marqueur sur off réinitialise les 3 valeurs au prochain passage
+# (au plus tard 5 min) ; remettre uniquement plafond_initialise sur off remet 18 °C.
+
+## ========== par PIÈCE ==========
+
+# Chambre Ss-sol
+radiateur_chambre_sssol_pilotage_humidite: &pilotage_humidite_commun
+  icon: mdi:water
+  name: Chambre Ss-sol - Pilotage par humidité
+
+radiateur_chambre_sssol_humidite_initialisee: &initialisation_humidite_commune
+  icon: mdi:check-decagram-outline
+  name: Chambre Ss-sol - Humidité initialisée
+
+radiateur_chambre_sssol_plafond_humidite_initialise:
+  <<: *initialisation_humidite_commune
+  name: Chambre Ss-sol - Plafond humidité initialisé
+
+# Bureau
+radiateur_bureau_pilotage_humidite:
+  <<: *pilotage_humidite_commun
+  name: Bureau - Pilotage par humidité
+
+radiateur_bureau_humidite_initialisee:
+  <<: *initialisation_humidite_commune
+  name: Bureau - Humidité initialisée
+
+radiateur_bureau_plafond_humidite_initialise:
+  <<: *initialisation_humidite_commune
+  name: Bureau - Plafond humidité initialisé
+
+# Cuisine
+radiateur_cuisine_pilotage_humidite:
+  <<: *pilotage_humidite_commun
+  name: Cuisine - Pilotage par humidité
+
+radiateur_cuisine_humidite_initialisee:
+  <<: *initialisation_humidite_commune
+  name: Cuisine - Humidité initialisée
+
+radiateur_cuisine_plafond_humidite_initialise:
+  <<: *initialisation_humidite_commune
+  name: Cuisine - Plafond humidité initialisé
+
+# Salon
+radiateur_salon_pilotage_humidite:
+  <<: *pilotage_humidite_commun
+  name: Salon - Pilotage par humidité
+
+radiateur_salon_humidite_initialisee:
+  <<: *initialisation_humidite_commune
+  name: Salon - Humidité initialisée
+
+radiateur_salon_plafond_humidite_initialise:
+  <<: *initialisation_humidite_commune
+  name: Salon - Plafond humidité initialisé
+
+# SdB
+radiateur_sdb_pilotage_humidite:
+  <<: *pilotage_humidite_commun
+  name: SdB - Pilotage par humidité
+
+radiateur_sdb_humidite_initialisee:
+  <<: *initialisation_humidite_commune
+  name: SdB - Humidité initialisée
+
+radiateur_sdb_plafond_humidite_initialise:
+  <<: *initialisation_humidite_commune
+  name: SdB - Plafond humidité initialisé
+
+# Michel
+radiateur_michel_pilotage_humidite:
+  <<: *pilotage_humidite_commun
+  name: Michel - Pilotage par humidité
+
+radiateur_michel_humidite_initialisee:
+  <<: *initialisation_humidite_commune
+  name: Michel - Humidité initialisée
+
+radiateur_michel_plafond_humidite_initialise:
+  <<: *initialisation_humidite_commune
+  name: Michel - Plafond humidité initialisé
+
+# Voitures
+radiateur_voitures_pilotage_humidite:
+  <<: *pilotage_humidite_commun
+  name: Voitures - Pilotage par humidité
+
+radiateur_voitures_humidite_initialisee:
+  <<: *initialisation_humidite_commune
+  name: Voitures - Humidité initialisée
+
+radiateur_voitures_plafond_humidite_initialise:
+  <<: *initialisation_humidite_commune
+  name: Voitures - Plafond humidité initialisé
+
+# Couloir
+radiateur_couloir_pilotage_humidite:
+  <<: *pilotage_humidite_commun
+  name: Couloir - Pilotage par humidité
+
+radiateur_couloir_humidite_initialisee:
+  <<: *initialisation_humidite_commune
+  name: Couloir - Humidité initialisée
+
+radiateur_couloir_plafond_humidite_initialise:
+  <<: *initialisation_humidite_commune
+  name: Couloir - Plafond humidité initialisé
+
+# Atelier
+radiateur_atelier_pilotage_humidite:
+  <<: *pilotage_humidite_commun
+  name: Atelier - Pilotage par humidité
+
+radiateur_atelier_humidite_initialisee:
+  <<: *initialisation_humidite_commune
+  name: Atelier - Humidité initialisée
+
+radiateur_atelier_plafond_humidite_initialise:
+  <<: *initialisation_humidite_commune
+  name: Atelier - Plafond humidité initialisé
+
+# Garçonnière
+radiateur_garconniere_pilotage_humidite:
+  <<: *pilotage_humidite_commun
+  name: Garçonnière - Pilotage par humidité
+
+radiateur_garconniere_humidite_initialisee:
+  <<: *initialisation_humidite_commune
+  name: Garçonnière - Humidité initialisée
+
+radiateur_garconniere_plafond_humidite_initialise:
+  <<: *initialisation_humidite_commune
+  name: Garçonnière - Plafond humidité initialisé
+
+# Telmo
+radiateur_telmo_pilotage_humidite:
+  <<: *pilotage_humidite_commun
+  name: Telmo - Pilotage par humidité
+
+radiateur_telmo_humidite_initialisee:
+  <<: *initialisation_humidite_commune
+  name: Telmo - Humidité initialisée
+
+radiateur_telmo_plafond_humidite_initialise:
+  <<: *initialisation_humidite_commune
+  name: Telmo - Plafond humidité initialisé
+
+# SdB Etg
+radiateur_sdb_etg_pilotage_humidite:
+  <<: *pilotage_humidite_commun
+  name: SdB Etg - Pilotage par humidité
+
+radiateur_sdb_etg_humidite_initialisee:
+  <<: *initialisation_humidite_commune
+  name: SdB Etg - Humidité initialisée
+
+radiateur_sdb_etg_plafond_humidite_initialise:
+  <<: *initialisation_humidite_commune
+  name: SdB Etg - Plafond humidité initialisé
+
+# Boîtes
+radiateur_boites_pilotage_humidite:
+  <<: *pilotage_humidite_commun
+  name: Boîtes - Pilotage par humidité
+
+radiateur_boites_humidite_initialisee:
+  <<: *initialisation_humidite_commune
+  name: Boîtes - Humidité initialisée
+
+radiateur_boites_plafond_humidite_initialise:
+  <<: *initialisation_humidite_commune
+  name: Boîtes - Plafond humidité initialisé
+
+# Couloir Etg
+radiateur_couloir_etg_pilotage_humidite:
+  <<: *pilotage_humidite_commun
+  name: Couloir Etg - Pilotage par humidité
+
+radiateur_couloir_etg_humidite_initialisee:
+  <<: *initialisation_humidite_commune
+  name: Couloir Etg - Humidité initialisée
+
+radiateur_couloir_etg_plafond_humidite_initialise:
+  <<: *initialisation_humidite_commune
+  name: Couloir Etg - Plafond humidité initialisé

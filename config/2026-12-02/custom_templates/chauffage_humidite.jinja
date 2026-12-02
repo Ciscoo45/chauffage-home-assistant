@@ -1,0 +1,219 @@
+{# Chauffage by C. — calcul commun Hors-gel / humidité, MELL-014, 2026-11-29.
+   Source Magnus : https://www.npl.co.uk/resources/q-a/dew-point-and-relative-humidity
+   Température en °C, HR en %. Le calcul ne retire pas l'eau de la pièce.
+   Option OFF : minimum choisi seul, indépendant de la mesure d'humidité.
+   Option ON : demande numérique, bornée au plafond propre à chaque pièce.
+   Consigne arrondie au dixième supérieur ; réglages manuels inchangés.
+   Si mesures invalides, repli au minimum (8 si minimum invalide), borné au plafond.
+   La demande est calculée en continu, appliquée toutes les 30 minutes par Pilotage.
+   Ne pas ajouter de condition HR > cible, sinon oscillations.
+   Les mesures sont lues ici, jamais figées dans les variables du template YAML.
+   Délais HA distincts : température 12 h, humidité 24 h (réglés dans le YAML).
+   La fraîcheur utilise last_reported HA, sans composant de réception Zigbee.
+#}
+{# Paramètres Tempo communs : les IDs peuvent être adaptés ici pour une autre maison.
+   Les helpers utilisateur restent inchangés. Une baisse Tempo ne modifie jamais
+   le minimum Hors-gel ; le plafond corrigé est limité par ce minimum.
+   Les bornes brutes invalides conservent les replis conservateurs antérieurs. #}
+{% macro plafond_tempo_humidite(piece, returns,
+    couleur_entity='sensor.tempo_couleur_actuelle_texte',
+    periode_entity='sensor.tempo_periode_actuelle',
+    global_entity='input_boolean.tempo_global_actif') -%}
+  {% set minimum_state = states('input_number.radiateur_' ~ piece ~ '_temperature_hors_gel') %}
+  {% set plafond_state = states('input_number.radiateur_' ~ piece ~ '_temperature_max_humidite') %}
+  {% set minimum_ok = is_number(minimum_state) and 6 <= minimum_state | float <= 18 %}
+  {% set plafond_ok = is_number(plafond_state) and 8 <= plafond_state | float <= 20 %}
+  {% set minimum = minimum_state | float if minimum_ok else 8.0 %}
+  {% set plafond = plafond_state | float if plafond_ok else 8.0 %}
+  {% set coherent = minimum_ok and plafond_ok and minimum <= plafond %}
+  {% set couleur = states(couleur_entity) %}
+  {% set periode = states(periode_entity) %}
+  {% set eligible = coherent
+      and is_state('input_select.radiateur_' ~ piece ~ '_mode', 'Hors-gel')
+      and is_state('input_boolean.radiateur_' ~ piece ~ '_pilotage_humidite', 'on')
+      and is_state(global_entity, 'on')
+      and is_state('input_boolean.radiateur_' ~ piece ~ '_tempo_actif', 'on')
+      and not is_state('input_boolean.boost_' ~ piece, 'on')
+      and periode == 'Heures Pleines' and couleur in ['Blanc', 'Rouge'] %}
+  {% set reduction_state = states('input_number.radiateur_' ~ piece ~ '_reduction_tempo_' ~ (couleur | lower)) if eligible else '0' %}
+  {% set reduction = reduction_state | float if is_number(reduction_state) and reduction_state | float >= 0 else 0.0 %}
+  {% set effectif = [minimum, plafond - reduction] | max if eligible else plafond %}
+  {% set appliquee = (plafond - effectif) | round(3) %}
+  {% set plancher_atteint = reduction > 0 and plafond - reduction <= minimum %}
+  {% set libelle = namespace(valeur='Ne pas dépasser') %}
+  {% if reduction > 0 %}
+    {% if appliquee <= 0 %}
+      {% set libelle.valeur = 'Ne pas dépasser (Tempo limité au mini)' %}
+    {% else %}
+      {% set nombre = (appliquee | int | string) if appliquee == appliquee | int else (appliquee | string | replace('.', ',')) %}
+      {% set suffixe = ' ; mini atteint' if appliquee + 0.000001 < reduction else '' %}
+      {% set libelle.valeur = 'Ne pas dépasser (Tempo en cours -' ~ nombre ~ '°C' ~ suffixe ~ ')' %}
+    {% endif %}
+  {% endif %}
+  {% do returns(dict(
+      temperature_min=minimum,
+      bornes_coherentes=coherent,
+      temperature_max=effectif,
+      temperature_max_reglee=plafond_state | float if is_number(plafond_state) else none,
+      tempo_reduction=reduction,
+      tempo_reduction_appliquee=appliquee,
+      tempo_plancher_atteint=plancher_atteint,
+      libelle_temperature_max=libelle.valeur
+  )) %}
+{%- endmacro %}
+
+{# Combinaison des plafonds : Tempo puis EcoWatt, avec un plancher unique.
+   politique_ecowatt ne lit ni cette macro ni le capteur humidité : pas de cycle. #}
+{% macro plafond_humidite(piece, returns,
+    couleur_entity='sensor.tempo_couleur_actuelle_texte',
+    periode_entity='sensor.tempo_periode_actuelle',
+    global_entity='input_boolean.tempo_global_actif') -%}
+  {% set t = (plafond_tempo_humidite | as_function)(piece, couleur_entity=couleur_entity,
+      periode_entity=periode_entity, global_entity=global_entity) %}
+  {% set eligible = t.bornes_coherentes
+      and states('input_select.radiateur_' ~ piece ~ '_mode') in ['Hors-gel','Hors-Gel']
+      and is_state('input_boolean.radiateur_' ~ piece ~ '_pilotage_humidite','on')
+      and not is_state('input_boolean.boost_' ~ piece,'on') %}
+  {% set eco = namespace(reduction=0) %}
+  {% if eligible %}
+    {% from 'chauffage_ecowatt.jinja' import politique_ecowatt %}
+    {% set e = (politique_ecowatt | as_function)(piece) %}
+    {% set eco.reduction = e.reduction %}
+  {% endif %}
+  {% set effectif = [t.temperature_min, t.temperature_max - eco.reduction] | max if eligible else t.temperature_max %}
+  {% set appliquee = [0, t.temperature_max - effectif] | max | round(3) %}
+  {% set libelle = namespace(parts=[]) %}
+  {% for nom, delta in [('Tempo',t.tempo_reduction), ('EcoWatt',eco.reduction)] %}
+    {% if delta > 0 %}
+      {% set nombre = delta | int | string if delta == delta | int else delta | string | replace('.',',') %}
+      {% set libelle.parts = libelle.parts + [nom ~ ' -' ~ nombre ~ '°C'] %}
+    {% endif %}
+  {% endfor %}
+  {% set mini = t.tempo_reduction_appliquee + 0.000001 < t.tempo_reduction or appliquee + 0.000001 < eco.reduction %}
+  {% set texte = 'Ne pas dépasser' %}
+  {% if libelle.parts %}
+    {% set texte = texte ~ ' (' ~ ('actifs ' if libelle.parts | length > 1 else '')
+        ~ libelle.parts | join(' · ') ~ (' ; mini atteint' if mini else '') ~ ')' %}
+  {% endif %}
+  {% do returns(dict(t, temperature_max=effectif, temperature_max_apres_tempo=t.temperature_max,
+      ecowatt_reduction=eco.reduction, ecowatt_reduction_appliquee=appliquee,
+      ecowatt_plancher_atteint=eco.reduction > 0 and t.temperature_max - eco.reduction <= t.temperature_min,
+      libelle_temperature_max=texte)) %}
+{%- endmacro %}
+
+{# Compatibilité des anciens appels : age_max_heures est le seuil température ;
+   sans seuil humidité explicite, l'ancien seuil commun reste appliqué. #}
+{% macro calcul_humidite(piece, temperature_entity, humidite_entity, age_max_heures, returns, age_max_humidite_heures=none) -%}
+  {% set limite_humidite = age_max_heures if age_max_humidite_heures is none else age_max_humidite_heures %}
+  {% set plafond_tempo = (plafond_humidite | as_function)(piece) %}
+  {% set t_state = states(temperature_entity) %}
+  {% set h_state = states(humidite_entity) %}
+  {% set cible_state = states('input_number.radiateur_' ~ piece ~ '_humidite_max') %}
+  {% set plafond_state = states('input_number.radiateur_' ~ piece ~ '_temperature_max_humidite') %}
+  {% set minimum_state = states('input_number.radiateur_' ~ piece ~ '_temperature_hors_gel') %}
+  {% set option_state = states('input_boolean.radiateur_' ~ piece ~ '_pilotage_humidite') %}
+  {% set option_on = option_state == 'on' %}
+  {% set minimum_ok = is_number(minimum_state) and 6 <= minimum_state | float <= 18 %}
+  {% set minimum = minimum_state | float if minimum_ok else 8.0 %}
+  {% set initialisee = is_state('input_boolean.radiateur_' ~ piece ~ '_humidite_initialisee', 'on') %}
+  {% set plafond_initialise = is_state('input_boolean.radiateur_' ~ piece ~ '_plafond_humidite_initialise', 'on') %}
+  {% set t = t_state | float(none) %}
+  {% set h = h_state | float(none) %}
+  {% set cible = cible_state | float(none) %}
+  {% set plafond = plafond_state | float(none) %}
+  {% set plafond_ok = is_number(plafond_state) and 8 <= plafond <= 20 %}
+  {% set plafond_effectif = plafond_tempo.temperature_max %}
+  {# Plafond indisponible : 8 °C est la plus basse limite autorisée ;
+     même repli conservateur que le blueprint Pilotage. #}
+  {% set minimum_effectif = [minimum, plafond if plafond_ok else 8.0] | min if option_on else minimum %}
+  {% set bornes_coherentes = minimum_ok and plafond_ok and minimum <= plafond %}
+  {% set config_minimum_ok = initialisee and minimum_ok and option_state in ['off', 'on'] %}
+  {% set config_humidite_ok = config_minimum_ok and plafond_initialise and bornes_coherentes
+      and is_number(cible_state) and 40 <= cible <= 80
+      and is_number(age_max_heures) and age_max_heures | float >= 0
+      and is_number(limite_humidite) and limite_humidite | float >= 0 %}
+  {% set config_ok = config_humidite_ok if option_on else config_minimum_ok %}
+  {% set valeurs_ok = is_number(t_state) and is_number(h_state)
+      and 0 <= t <= 50 and 0 < h <= 100 %}
+  {% set unites_ok = state_attr(temperature_entity, 'unit_of_measurement') == '°C'
+      and state_attr(humidite_entity, 'unit_of_measurement') == '%' %}
+  {% set t_obj = states[temperature_entity] %}
+  {% set h_obj = states[humidite_entity] %}
+  {% set age_t = (as_timestamp(now()) - as_timestamp(t_obj.last_reported)) if t_obj is not none else none %}
+  {% set age_h = (as_timestamp(now()) - as_timestamp(h_obj.last_reported)) if h_obj is not none else none %}
+  {% set temperature_age_valide = age_max_heures | float(0) == 0
+      or (age_t is not none and 0 <= age_t <= age_max_heures | float(0) * 3600) %}
+  {% set humidite_age_valide = limite_humidite | float(0) == 0
+      or (age_h is not none and 0 <= age_h <= limite_humidite | float(0) * 3600) %}
+  {% set ages_ok = temperature_age_valide and humidite_age_valide %}
+  {% set mesures_ok = valeurs_ok and unites_ok and ages_ok %}
+  {% set valide = config_ok and (mesures_ok if option_on else true) %}
+  {% set resultat = namespace(consigne=minimum_effectif, theorique=none, limite=false, diagnostic='minimum_suffisant') %}
+  {% if not initialisee %}
+    {% set resultat.diagnostic = 'initialisation_attendue' %}
+  {% elif not minimum_ok %}
+    {% set resultat.diagnostic = 'minimum_invalide' %}
+  {% elif option_state not in ['off', 'on'] %}
+    {% set resultat.diagnostic = 'option_indisponible' %}
+  {% elif not option_on %}
+    {% set resultat.diagnostic = 'pilotage_humidite_desactive' %}
+  {% elif not plafond_initialise %}
+    {% set resultat.diagnostic = 'initialisation_plafond_attendue' %}
+  {% elif minimum_ok and plafond_ok and not bornes_coherentes %}
+    {% set resultat.diagnostic = 'minimum_superieur_plafond' %}
+  {% elif not config_humidite_ok %}
+    {% set resultat.diagnostic = 'configuration_invalide' %}
+  {% elif not valeurs_ok %}
+    {% set resultat.diagnostic = 'mesures_invalides' %}
+  {% elif not unites_ok %}
+    {% set resultat.diagnostic = 'unites_invalides' %}
+  {% elif not ages_ok %}
+    {% set resultat.diagnostic = 'mesures_perimees' %}
+  {% else %}
+    {% set q = log(h) - log(cible) + 17.62 * t / (243.12 + t) %}
+    {% set theorique = 243.12 * q / (17.62 - q) %}
+    {# Petite tolérance flottante pour éviter 16.100000000000002 -> 16.2. #}
+    {% set arrondie = ((theorique * 10 - 0.000000001) | round(0, 'ceil')) / 10 %}
+    {% set resultat.theorique = theorique | round(3) %}
+    {% set resultat.consigne = [plafond_effectif, [minimum_effectif, arrondie] | max] | min %}
+    {% set resultat.limite = theorique > plafond_effectif + 0.000001 %}
+    {% if resultat.limite %}
+      {% set resultat.diagnostic = 'plafond_limite' %}
+    {% elif resultat.consigne > minimum %}
+      {% set resultat.diagnostic = 'correction_calculee' %}
+    {% endif %}
+  {% endif %}
+  {% do returns(dict(
+      consigne=resultat.consigne,
+      consigne_theorique=resultat.theorique,
+      calcul_valide=valide,
+      mesures_valides=mesures_ok,
+      configuration_valide=config_ok,
+      pilotage_humidite=option_on,
+      correction_demandee=option_on and valide and resultat.consigne > minimum,
+      plafond_limite=resultat.limite,
+      diagnostic=resultat.diagnostic,
+      temperature_source=temperature_entity,
+      humidite_source=humidite_entity,
+      humidite_max=cible if is_number(cible_state) else none,
+      temperature_min=minimum,
+      temperature_min_effective=minimum_effectif,
+      temperature_max=plafond_effectif,
+      temperature_max_reglee=plafond_tempo.temperature_max_reglee,
+      temperature_max_apres_tempo=plafond_tempo.temperature_max_apres_tempo,
+      ecowatt_reduction=plafond_tempo.ecowatt_reduction,
+      ecowatt_reduction_appliquee=plafond_tempo.ecowatt_reduction_appliquee,
+      ecowatt_plancher_atteint=plafond_tempo.ecowatt_plancher_atteint,
+      tempo_reduction=plafond_tempo.tempo_reduction,
+      tempo_reduction_appliquee=plafond_tempo.tempo_reduction_appliquee,
+      tempo_plancher_atteint=plafond_tempo.tempo_plancher_atteint,
+      libelle_temperature_max=plafond_tempo.libelle_temperature_max,
+      age_max_heures=age_max_heures,
+      age_max_temperature_heures=age_max_heures,
+      age_max_humidite_heures=limite_humidite,
+      temperature_age_heures=(age_t / 3600) | round(4) if age_t is not none else none,
+      humidite_age_heures=(age_h / 3600) | round(4) if age_h is not none else none,
+      temperature_age_valide=temperature_age_valide,
+      humidite_age_valide=humidite_age_valide
+  )) %}
+{%- endmacro %}

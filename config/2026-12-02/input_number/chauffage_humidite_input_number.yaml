@@ -1,0 +1,209 @@
+################################################################################
+### Chauffage by C. — Hors-gel / humidité — proposition sur la version 1.30
+### Paramètres communs, puis réglages par PIÈCE.
+### Généré par tools/generate_helpers.py (modifiable à la main si souhaité).
+################################################################################
+
+# !include_dir_merge_named input_number/ : ne pas remettre input_number: ici.
+# PAS de initial: : les choix utilisateur sont restaurés après redémarrage.
+# L'initialisation applique plafond 18 °C, minimum 8 °C et cible 55 % une seule fois.
+
+## ========== par PIÈCE ==========
+# L'ancre est attachée au vrai premier helper, sans créer d'entité technique.
+
+# Chambre Ss-sol
+radiateur_chambre_sssol_humidite_max: &humidite_max_commune
+  min: 40
+  max: 80
+  step: 5
+  mode: box
+  unit_of_measurement: '%'
+  icon: mdi:water
+  name: Chambre Ss-sol - Humidité max Hors-gel
+
+radiateur_chambre_sssol_temperature_hors_gel: &temperature_hors_gel_commune
+  min: 6
+  max: 18
+  step: 0.5
+  mode: box
+  unit_of_measurement: °C
+  icon: mdi:snowflake
+  name: Chambre Ss-sol - Température mini Hors-gel
+
+radiateur_chambre_sssol_temperature_max_humidite: &temperature_max_humidite_commune
+  min: 8
+  max: 20
+  step: 0.5
+  mode: box
+  unit_of_measurement: °C
+  icon: mdi:thermometer-chevron-up
+  name: Chambre Ss-sol - Plafond de chauffe humidité
+
+# Bureau
+radiateur_bureau_humidite_max:
+  <<: *humidite_max_commune
+  name: Bureau - Humidité max Hors-gel
+
+radiateur_bureau_temperature_hors_gel:
+  <<: *temperature_hors_gel_commune
+  name: Bureau - Température mini Hors-gel
+
+radiateur_bureau_temperature_max_humidite:
+  <<: *temperature_max_humidite_commune
+  name: Bureau - Plafond de chauffe humidité
+
+# Cuisine
+radiateur_cuisine_humidite_max:
+  <<: *humidite_max_commune
+  name: Cuisine - Humidité max Hors-gel
+
+radiateur_cuisine_temperature_hors_gel:
+  <<: *temperature_hors_gel_commune
+  name: Cuisine - Température mini Hors-gel
+
+radiateur_cuisine_temperature_max_humidite:
+  <<: *temperature_max_humidite_commune
+  name: Cuisine - Plafond de chauffe humidité
+
+# Salon
+radiateur_salon_humidite_max:
+  <<: *humidite_max_commune
+  name: Salon - Humidité max Hors-gel
+
+radiateur_salon_temperature_hors_gel:
+  <<: *temperature_hors_gel_commune
+  name: Salon - Température mini Hors-gel
+
+radiateur_salon_temperature_max_humidite:
+  <<: *temperature_max_humidite_commune
+  name: Salon - Plafond de chauffe humidité
+
+# SdB
+radiateur_sdb_humidite_max:
+  <<: *humidite_max_commune
+  name: SdB - Humidité max Hors-gel
+
+radiateur_sdb_temperature_hors_gel:
+  <<: *temperature_hors_gel_commune
+  name: SdB - Température mini Hors-gel
+
+radiateur_sdb_temperature_max_humidite:
+  <<: *temperature_max_humidite_commune
+  name: SdB - Plafond de chauffe humidité
+
+# Michel
+radiateur_michel_humidite_max:
+  <<: *humidite_max_commune
+  name: Michel - Humidité max Hors-gel
+
+radiateur_michel_temperature_hors_gel:
+  <<: *temperature_hors_gel_commune
+  name: Michel - Température mini Hors-gel
+
+radiateur_michel_temperature_max_humidite:
+  <<: *temperature_max_humidite_commune
+  name: Michel - Plafond de chauffe humidité
+
+# Voitures
+radiateur_voitures_humidite_max:
+  <<: *humidite_max_commune
+  name: Voitures - Humidité max Hors-gel
+
+radiateur_voitures_temperature_hors_gel:
+  <<: *temperature_hors_gel_commune
+  name: Voitures - Température mini Hors-gel
+
+radiateur_voitures_temperature_max_humidite:
+  <<: *temperature_max_humidite_commune
+  name: Voitures - Plafond de chauffe humidité
+
+# Couloir
+radiateur_couloir_humidite_max:
+  <<: *humidite_max_commune
+  name: Couloir - Humidité max Hors-gel
+
+radiateur_couloir_temperature_hors_gel:
+  <<: *temperature_hors_gel_commune
+  name: Couloir - Température mini Hors-gel
+
+radiateur_couloir_temperature_max_humidite:
+  <<: *temperature_max_humidite_commune
+  name: Couloir - Plafond de chauffe humidité
+
+# Atelier
+radiateur_atelier_humidite_max:
+  <<: *humidite_max_commune
+  name: Atelier - Humidité max Hors-gel
+
+radiateur_atelier_temperature_hors_gel:
+  <<: *temperature_hors_gel_commune
+  name: Atelier - Température mini Hors-gel
+
+radiateur_atelier_temperature_max_humidite:
+  <<: *temperature_max_humidite_commune
+  name: Atelier - Plafond de chauffe humidité
+
+# Garçonnière
+radiateur_garconniere_humidite_max:
+  <<: *humidite_max_commune
+  name: Garçonnière - Humidité max Hors-gel
+
+radiateur_garconniere_temperature_hors_gel:
+  <<: *temperature_hors_gel_commune
+  name: Garçonnière - Température mini Hors-gel
+
+radiateur_garconniere_temperature_max_humidite:
+  <<: *temperature_max_humidite_commune
+  name: Garçonnière - Plafond de chauffe humidité
+
+# Telmo
+radiateur_telmo_humidite_max:
+  <<: *humidite_max_commune
+  name: Telmo - Humidité max Hors-gel
+
+radiateur_telmo_temperature_hors_gel:
+  <<: *temperature_hors_gel_commune
+  name: Telmo - Température mini Hors-gel
+
+radiateur_telmo_temperature_max_humidite:
+  <<: *temperature_max_humidite_commune
+  name: Telmo - Plafond de chauffe humidité
+
+# SdB Etg
+radiateur_sdb_etg_humidite_max:
+  <<: *humidite_max_commune
+  name: SdB Etg - Humidité max Hors-gel
+
+radiateur_sdb_etg_temperature_hors_gel:
+  <<: *temperature_hors_gel_commune
+  name: SdB Etg - Température mini Hors-gel
+
+radiateur_sdb_etg_temperature_max_humidite:
+  <<: *temperature_max_humidite_commune
+  name: SdB Etg - Plafond de chauffe humidité
+
+# Boîtes
+radiateur_boites_humidite_max:
+  <<: *humidite_max_commune
+  name: Boîtes - Humidité max Hors-gel
+
+radiateur_boites_temperature_hors_gel:
+  <<: *temperature_hors_gel_commune
+  name: Boîtes - Température mini Hors-gel
+
+radiateur_boites_temperature_max_humidite:
+  <<: *temperature_max_humidite_commune
+  name: Boîtes - Plafond de chauffe humidité
+
+# Couloir Etg
+radiateur_couloir_etg_humidite_max:
+  <<: *humidite_max_commune
+  name: Couloir Etg - Humidité max Hors-gel
+
+radiateur_couloir_etg_temperature_hors_gel:
+  <<: *temperature_hors_gel_commune
+  name: Couloir Etg - Température mini Hors-gel
+
+radiateur_couloir_etg_temperature_max_humidite:
+  <<: *temperature_max_humidite_commune
+  name: Couloir Etg - Plafond de chauffe humidité

@@ -1,0 +1,10 @@
+################################################################################
+### MELL-015 — AFFICHAGE DU DASHBOARD ECOWATT
+### input_boolean: !include_dir_merge_named input_boolean/
+################################################################################
+# Tiroir indépendant des réglages de notifications, fermé au démarrage.
+# Partagé entre les navigateurs, comme les tiroirs Tempo déjà installés.
+ecowatt_plages_tension_affichees:
+  name: EcoWatt — afficher les prochaines plages de tension
+  icon: mdi:calendar-clock
+  initial: false

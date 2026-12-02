@@ -1,0 +1,48 @@
+# MELL-017 — Nouveaux cumuls, sans reprise de l'ancien historique.
+# sensor: !include_dir_merge_list sensor/
+# Left convient aux changements ON/OFF rectangulaires. L'intervalle maximal
+# comptabilise aussi un radiateur resté allumé longtemps sans changer d'état.
+
+- platform: integration
+  name: Chauffage energie HC cumul
+  unique_id: chauffage_energie_hc_cumul
+  source: sensor.chauffage_puissance_hc
+  unit_prefix: k
+  unit_time: h
+  method: left
+  round: 6
+  max_sub_interval:
+    minutes: 1
+
+- platform: integration
+  name: Chauffage energie HP cumul
+  unique_id: chauffage_energie_hp_cumul
+  source: sensor.chauffage_puissance_hp
+  unit_prefix: k
+  unit_time: h
+  method: left
+  round: 6
+  max_sub_interval:
+    minutes: 1
+
+- platform: integration
+  name: Chauffage cout HC cumul
+  unique_id: chauffage_cout_hc_cumul
+  source: sensor.chauffage_debit_cout_hc
+  unit_time: h
+  device_class: monetary
+  method: left
+  round: 6
+  max_sub_interval:
+    minutes: 1
+
+- platform: integration
+  name: Chauffage cout HP cumul
+  unique_id: chauffage_cout_hp_cumul
+  source: sensor.chauffage_debit_cout_hp
+  unit_time: h
+  device_class: monetary
+  method: left
+  round: 6
+  max_sub_interval:
+    minutes: 1

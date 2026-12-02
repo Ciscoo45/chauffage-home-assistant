@@ -1,0 +1,131 @@
+# MELL-021 — Ajouter ce fichier ; ne remplace aucun compteur existant.
+# Pour template: !include_dir_merge_list template/
+# Nécessite custom_templates/chauffage_energie_periodes.jinja.
+# 7/30 jours = aujourd'hui + les 6/29 jours civils précédents (fuseau HA).
+# Les jours achevés viennent des statistiques horaires conservées à long terme.
+# Le jour actuel vient des compteurs déjà utilisés par la carte, en temps réel.
+
+# ==================== REQUÊTE COMMUNE / MÉMOIRE RESTAURÉE ====================
+- triggers:
+    - trigger: homeassistant
+      event: start
+    - trigger: event
+      event_type: event_template_reloaded
+    - trigger: time_pattern
+      minutes: /15
+      seconds: 15
+  actions:
+    - variables:
+        periode_debut_jour: "{{ today_at().isoformat() }}"
+        periode_instant: "{{ now().isoformat() }}"
+        statistiques_periodes: {}
+    - action: recorder.get_statistics
+      continue_on_error: true
+      response_variable: statistiques_periodes
+      data:
+        # 29 jours utiles + un jour pour trouver une borne avant leur début.
+        start_time: "{{ (as_local(as_datetime(periode_debut_jour)) - timedelta(days=30)).isoformat() }}"
+        end_time: "{{ periode_debut_jour }}"
+        statistic_ids:
+          - sensor.chauffage_energie_hc_cumul
+          - sensor.chauffage_energie_hp_cumul
+          - sensor.chauffage_cout_hc_cumul
+          - sensor.chauffage_cout_hp_cumul
+        period: hour
+        types:
+          - change
+        units:
+          energy: kWh
+    - variables:
+        resume_periodes: >-
+          {% from 'chauffage_energie_periodes.jinja' import resume_energie_periodes %}
+          {{ (resume_energie_periodes | as_function)(
+              statistiques_periodes | default({}, true), periode_debut_jour, periode_instant) }}
+  sensor:
+    - name: Chauffage énergie historique périodes
+      default_entity_id: sensor.chauffage_energie_historique_periodes
+      unique_id: chauffage_energie_historique_periodes
+      icon: mdi:history
+      state: "{{ 'Disponible' if resume_periodes.requete_ok else 'Indisponible' }}"
+      attributes:
+        resume: "{{ resume_periodes }}"
+        date_locale: "{{ resume_periodes.date_locale }}"
+        actualise_le: "{{ resume_periodes.actualise_le }}"
+        methode: "Statistiques horaires des jours achevés + compteurs du jour"
+        limite_validite_minutes: "{{ 45 }}"
+
+# ==================== AFFICHAGE COMMUN / PAR PÉRIODE ====================
+# Variables propres à chaque entité ; tous les calculs passent par la même macro.
+# Aucun state_class total/total_increasing : ces fenêtres peuvent diminuer.
+- sensor:
+    - &cumul_periode
+      name: Chauffage énergie 7 jours
+      default_entity_id: sensor.chauffage_energie_7_jours
+      unique_id: chauffage_energie_7_jours
+      variables:
+        nature: energie
+        jours: 7
+      unit_of_measurement: kWh
+      device_class: energy
+      icon: mdi:calendar-week
+      availability: >-
+        {% from 'chauffage_energie_periodes.jinja' import cumul_energie_periode %}
+        {{ (cumul_energie_periode | as_function)(nature, jours).disponible }}
+      state: >-
+        {% from 'chauffage_energie_periodes.jinja' import cumul_energie_periode %}
+        {{ (cumul_energie_periode | as_function)(nature, jours).valeur }}
+      attributes:
+        historique_complet: >-
+          {% from 'chauffage_energie_periodes.jinja' import cumul_energie_periode %}
+          {{ (cumul_energie_periode | as_function)(nature, jours).historique_complet }}
+        couverture: >-
+          {% from 'chauffage_energie_periodes.jinja' import cumul_energie_periode %}
+          {{ (cumul_energie_periode | as_function)(nature, jours).couverture }}
+        periode_debut: >-
+          {% from 'chauffage_energie_periodes.jinja' import cumul_energie_periode %}
+          {{ (cumul_energie_periode | as_function)(nature, jours).periode_debut }}
+        periode_fin: >-
+          {% from 'chauffage_energie_periodes.jinja' import cumul_energie_periode %}
+          {{ (cumul_energie_periode | as_function)(nature, jours).periode_fin }}
+        actualise_le: >-
+          {% from 'chauffage_energie_periodes.jinja' import cumul_energie_periode %}
+          {{ (cumul_energie_periode | as_function)(nature, jours).actualise_le }}
+        age_historique_minutes: >-
+          {% from 'chauffage_energie_periodes.jinja' import cumul_energie_periode %}
+          {{ (cumul_energie_periode | as_function)(nature, jours).age_historique_minutes }}
+        heures_historique_couvertes: >-
+          {% from 'chauffage_energie_periodes.jinja' import cumul_energie_periode %}
+          {{ (cumul_energie_periode | as_function)(nature, jours).heures_historique_couvertes }}
+        heures_historique_attendues: >-
+          {% from 'chauffage_energie_periodes.jinja' import cumul_energie_periode %}
+          {{ (cumul_energie_periode | as_function)(nature, jours).heures_historique_attendues }}
+        estimation: "{{ true }}"
+        qualite_mesures_anciennes: "Non reconstruite ; couverture des statistiques uniquement"
+    - <<: *cumul_periode
+      name: Chauffage coût 7 jours
+      default_entity_id: sensor.chauffage_cout_7_jours
+      unique_id: chauffage_cout_7_jours
+      variables:
+        nature: cout
+        jours: 7
+      unit_of_measurement: EUR
+      device_class: monetary
+      icon: mdi:currency-eur
+    - <<: *cumul_periode
+      name: Chauffage énergie 30 jours
+      default_entity_id: sensor.chauffage_energie_30_jours
+      unique_id: chauffage_energie_30_jours
+      variables:
+        nature: energie
+        jours: 30
+      icon: mdi:calendar-month
+    - <<: *cumul_periode
+      name: Chauffage coût 30 jours
+      default_entity_id: sensor.chauffage_cout_30_jours
+      unique_id: chauffage_cout_30_jours
+      variables:
+        nature: cout
+        jours: 30
+      unit_of_measurement: EUR
+      device_class: monetary
+      icon: mdi:currency-eur

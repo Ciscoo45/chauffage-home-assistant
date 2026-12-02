@@ -1,0 +1,13 @@
+# MELL-014 — un seul choix pour Auto et les quatre signaux manuels.
+# input_select: !include_dir_merge_named input_select/
+# Remplace le fichier MELL-013 ; ecowatt_signal_manuel n'est plus nécessaire.
+ecowatt_source_signal:
+  name: Signal EcoWatt à utiliser
+  icon: mdi:transmission-tower
+  options:
+    - Auto (reçu de EcoWatt RTE)
+    - Manuel - Signal Vert
+    - Manuel - Pas de signal
+    - Manuel - Signal Orange
+    - Manuel - Signal Rouge
+  initial: Auto (reçu de EcoWatt RTE)

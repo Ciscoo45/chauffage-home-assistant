@@ -1,0 +1,320 @@
+# MELL-018 — Puissance calculée pondérée par la demande TPI de chaque pièce.
+# Remplace template/chauffage_energie_template.yaml de MELL-017.
+# Seule la puissance sollicitée change ; ID et historique sont conservés.
+# Le registre, le suivi ON/OFF, les compteurs HC/HP et les coûts restent identiques.
+# Pour template: !include_dir_merge_list template/
+# Les compteurs et automatismes de chauffage existants restent inchangés.
+
+# ==================== REGISTRE COMMUN / PAR PIÈCE ====================
+# Une seule entrée par radiateur physique. SdB Fond utilise celui de SdB.
+# Les W sont repris du fichier chauffage_kwh_template.yaml existant.
+# Boîtes et Couloir Etg : préparés, mais exclus jusqu'à pose des relais.
+# Switch inversé : chauffe si off. X2D : estimation par preset Comfort,
+# sans retour physique confirmant que le radiateur consomme réellement.
+- sensor:
+    - name: Chauffage énergie registre
+      default_entity_id: sensor.chauffage_energie_registre
+      unique_id: chauffage_energie_registre
+      state: MELL-017
+      icon: mdi:radiator
+      attributes:
+        pieces: >-
+          {{ [
+            {'piece': 'chambre_sssol', 'nominale_w': 1500, 'actif': true, 'commande': 'switch.radiateur_inv_chambre_sssol', 'attribut': '', 'chauffe': 'off'},
+            {'piece': 'bureau', 'nominale_w': 750, 'actif': true, 'commande': 'switch.radiateur_inv_bureau', 'attribut': '', 'chauffe': 'off'},
+            {'piece': 'cuisine', 'nominale_w': 1500, 'actif': true, 'commande': 'climate.x2d_elec_thermostat_a6_cuisine', 'attribut': 'preset_mode', 'chauffe': 'Comfort'},
+            {'piece': 'salon', 'nominale_w': 3000, 'actif': true, 'commande': 'climate.x2d_elec_thermostat_a2_salon_est', 'attribut': 'preset_mode', 'chauffe': 'Comfort'},
+            {'piece': 'sdb', 'nominale_w': 1250, 'actif': true, 'commande': 'switch.radiateur_inv_sdb', 'attribut': '', 'chauffe': 'off'},
+            {'piece': 'michel', 'nominale_w': 1250, 'actif': true, 'commande': 'switch.radiateur_inv_michel', 'attribut': '', 'chauffe': 'off'},
+            {'piece': 'voitures', 'nominale_w': 1000, 'actif': true, 'commande': 'switch.radiateur_inv_voitures', 'attribut': '', 'chauffe': 'off'},
+            {'piece': 'couloir', 'nominale_w': 1500, 'actif': true, 'commande': 'climate.x2d_elec_thermostat_a5_couloir', 'attribut': 'preset_mode', 'chauffe': 'Comfort'},
+            {'piece': 'atelier', 'nominale_w': 1600, 'actif': true, 'commande': 'switch.radiateur_inv_atelier', 'attribut': '', 'chauffe': 'off'},
+            {'piece': 'garconniere', 'nominale_w': 1000, 'actif': true, 'commande': 'switch.radiateur_inv_garconniere', 'attribut': '', 'chauffe': 'off'},
+            {'piece': 'telmo', 'nominale_w': 2000, 'actif': true, 'commande': 'switch.radiateur_inv_telmo', 'attribut': '', 'chauffe': 'off'},
+            {'piece': 'sdb_etg', 'nominale_w': 1500, 'actif': true, 'commande': 'switch.radiateur_inv_sdb_etg', 'attribut': '', 'chauffe': 'off'},
+            {'piece': 'boites', 'nominale_w': 1000, 'actif': false, 'commande': 'switch.radiateur_inv_boites', 'attribut': '', 'chauffe': 'off'},
+            {'piece': 'couloir_etg', 'nominale_w': 1000, 'actif': false, 'commande': 'switch.radiateur_inv_couloir_etg', 'attribut': '', 'chauffe': 'off'}
+          ] }}
+
+    # Puissance moyenne demandée sur le cycle TPI, PAS une mesure du relais ON/OFF.
+    # 1000 W à 10 % ajoute 100 W ; à 15 % ajoute 150 W ; à 0,5 % ajoute 5 W.
+    # Arrêt exclut immédiatement la pièce même si son ancienne demande persiste.
+    - name: Chauffage puissance sollicitée
+      default_entity_id: sensor.chauffage_puissance_sollicitee
+      unique_id: chauffage_puissance_sollicitee
+      unit_of_measurement: W
+      device_class: power
+      state_class: measurement
+      icon: mdi:radiator
+      availability: >-
+        {% set pieces = state_attr('sensor.chauffage_energie_registre', 'pieces') or [] %}
+        {% set ns = namespace(ok=pieces | count > 0) %}
+        {% for p in pieces if p.actif %}
+          {% set demande = states('input_number.radiateur_' ~ p.piece ~ '_puissance') %}
+          {% set mode = states('input_select.radiateur_' ~ p.piece ~ '_mode') %}
+          {% if not is_number(demande) or not (0 <= demande | float(0) <= 100)
+                or mode in ['unknown', 'unavailable', ''] %}
+            {% set ns.ok = false %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.ok }}
+      state: >-
+        {% set ns = namespace(w=0) %}
+        {% for p in state_attr('sensor.chauffage_energie_registre', 'pieces') or [] if p.actif %}
+          {% set mode = states('input_select.radiateur_' ~ p.piece ~ '_mode') | lower %}
+          {% set demande = states('input_number.radiateur_' ~ p.piece ~ '_puissance') | float(0) %}
+          {% if mode not in ['arret', 'arrêt', 'off', 'stop'] and demande > 0 %}
+            {% set ns.w = ns.w + p.nominale_w * demande / 100 %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.w | round(1) }}
+
+    # Estimation instantanée ON/OFF utilisée pour les kWh et les coûts.
+    # Lecture directe des commandes pour ne pas hériter du faux zéro que les
+    # anciens binary_sensor peuvent produire quand un relais est indisponible.
+    - name: Chauffage puissance estimée
+      default_entity_id: sensor.chauffage_puissance_estimee
+      unique_id: chauffage_puissance_estimee
+      unit_of_measurement: W
+      device_class: power
+      state_class: measurement
+      icon: mdi:flash
+      availability: >-
+        {% set pieces = state_attr('sensor.chauffage_energie_registre', 'pieces') or [] %}
+        {% set ns = namespace(ok=pieces | count > 0) %}
+        {% for p in pieces if p.actif %}
+          {% set valeur = state_attr(p.commande, p.attribut) if p.attribut else states(p.commande) %}
+          {% if not has_value(p.commande)
+                or (not p.attribut and valeur not in ['on', 'off'])
+                or (p.attribut and valeur in [none, '', 'unknown', 'unavailable']) %}
+            {% set ns.ok = false %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.ok }}
+      state: >-
+        {% set ns = namespace(w=0) %}
+        {% for p in state_attr('sensor.chauffage_energie_registre', 'pieces') or [] if p.actif %}
+          {% set valeur = state_attr(p.commande, p.attribut) if p.attribut else states(p.commande) %}
+          {% if valeur == p.chauffe %}
+            {% set ns.w = ns.w + p.nominale_w %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.w }}
+      attributes:
+        sources_indisponibles: >-
+          {% set ns = namespace(sources=[]) %}
+          {% for p in state_attr('sensor.chauffage_energie_registre', 'pieces') or [] if p.actif %}
+            {% set valeur = state_attr(p.commande, p.attribut) if p.attribut else states(p.commande) %}
+            {% if not has_value(p.commande)
+                  or (not p.attribut and valeur not in ['on', 'off'])
+                  or (p.attribut and valeur in [none, '', 'unknown', 'unavailable']) %}
+              {% set ns.sources = ns.sources + [p.commande] %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.sources }}
+
+# ==================== MÉMOIRE DES COULEURS TEMPO DATÉES ====================
+# Restaurée par HA. On conserve veille / aujourd'hui / demain.
+# La journée tarifaire commence à 06:00, et non à minuit.
+# Sans couleur datée certaine, aucun prix n'est inventé.
+- triggers:
+    - trigger: homeassistant
+      event: start
+    - trigger: state
+      entity_id:
+        - sensor.tempo_aujourd_hui
+        - sensor.tempo_demain
+    - trigger: time_pattern
+      minutes: /1
+  sensor:
+    - name: Chauffage énergie mémoire Tempo
+      default_entity_id: sensor.chauffage_energie_memoire_tempo
+      unique_id: chauffage_energie_memoire_tempo
+      state: "{{ now().date().isoformat() }}"
+      icon: mdi:calendar-clock
+      attributes:
+        couleurs: >-
+          {% set dates = [(now().date() - timedelta(days=1)).isoformat(),
+                          now().date().isoformat(),
+                          (now().date() + timedelta(days=1)).isoformat()] %}
+          {% set anciennes = this.attributes.get('couleurs', {}) if this is defined else {} %}
+          {% set ns = namespace(paires=[]) %}
+          {% if anciennes is mapping %}
+            {% for date, couleur in anciennes.items() if date in dates and couleur in ['Bleu', 'Blanc', 'Rouge'] %}
+              {% set ns.paires = ns.paires + [(date, couleur)] %}
+            {% endfor %}
+          {% endif %}
+          {# À date identique, la réponse explicite Aujourd'hui prime sur un
+             ancien Demain encore en cache après minuit. #}
+          {% for source in ['sensor.tempo_demain', 'sensor.tempo_aujourd_hui'] %}
+            {% set date = state_attr(source, 'dateJour') %}
+            {% set couleur = states(source) %}
+            {% if date in dates and couleur in ['Bleu', 'Blanc', 'Rouge'] %}
+              {% set ns.paires = ns.paires + [(date, couleur)] %}
+            {% endif %}
+          {% endfor %}
+          {{ dict(ns.paires) }}
+
+- sensor:
+    - name: Chauffage énergie période
+      default_entity_id: sensor.chauffage_energie_periode
+      unique_id: chauffage_energie_periode
+      state: "{{ 'HC' if now().hour < 6 or now().hour >= 22 else 'HP' }}"
+      icon: mdi:clock-outline
+
+    - name: Chauffage énergie tarif
+      default_entity_id: sensor.chauffage_energie_tarif
+      unique_id: chauffage_energie_tarif
+      unit_of_measurement: EUR/kWh
+      state_class: measurement
+      icon: mdi:currency-eur
+      availability: >-
+        {% set date = (now().date() - timedelta(days=1) if now().hour < 6 else now().date()).isoformat() %}
+        {% set couleurs = state_attr('sensor.chauffage_energie_memoire_tempo', 'couleurs') or {} %}
+        {% set couleur = couleurs.get(date, '') %}
+        {% set periode = 'HC' if now().hour < 6 or now().hour >= 22 else 'HP' %}
+        {% set tarif = state_attr('sensor.tempo_tarifs', (couleur | lower) ~ periode) %}
+        {% set debut = state_attr('sensor.tempo_tarifs', 'dateDebut') %}
+        {{ has_value('sensor.tempo_tarifs') and couleur in ['Bleu', 'Blanc', 'Rouge']
+           and is_number(tarif) and tarif | float(0) > 0
+           and debut is string and debut <= now().date().isoformat() }}
+      state: >-
+        {% set date = (now().date() - timedelta(days=1) if now().hour < 6 else now().date()).isoformat() %}
+        {% set couleurs = state_attr('sensor.chauffage_energie_memoire_tempo', 'couleurs') or {} %}
+        {% set couleur = couleurs.get(date, '') %}
+        {% set periode = 'HC' if now().hour < 6 or now().hour >= 22 else 'HP' %}
+        {{ state_attr('sensor.tempo_tarifs', (couleur | lower) ~ periode) }}
+      attributes:
+        date_tarifaire: "{{ (now().date() - timedelta(days=1) if now().hour < 6 else now().date()).isoformat() }}"
+        couleur: >-
+          {% set date = (now().date() - timedelta(days=1) if now().hour < 6 else now().date()).isoformat() %}
+          {{ (state_attr('sensor.chauffage_energie_memoire_tempo', 'couleurs') or {}).get(date, 'Inconnu') }}
+        periode: "{{ 'HC' if now().hour < 6 or now().hour >= 22 else 'HP' }}"
+        date_grille: "{{ state_attr('sensor.tempo_tarifs', 'dateDebut') }}"
+
+    # Horaires locaux Tempo. Ces branches changent aux bornes sans attendre
+    # le prochain rafraîchissement REST /api/now (jusqu'à 15 min plus tard).
+    - name: Chauffage puissance HC
+      default_entity_id: sensor.chauffage_puissance_hc
+      unique_id: chauffage_puissance_hc
+      unit_of_measurement: W
+      device_class: power
+      state_class: measurement
+      availability: "{{ is_number(states('sensor.chauffage_puissance_estimee')) }}"
+      state: >-
+        {{ states('sensor.chauffage_puissance_estimee') | float(0)
+           if now().hour < 6 or now().hour >= 22 else 0 }}
+
+    - name: Chauffage puissance HP
+      default_entity_id: sensor.chauffage_puissance_hp
+      unique_id: chauffage_puissance_hp
+      unit_of_measurement: W
+      device_class: power
+      state_class: measurement
+      availability: "{{ is_number(states('sensor.chauffage_puissance_estimee')) }}"
+      state: >-
+        {{ states('sensor.chauffage_puissance_estimee') | float(0)
+           if 6 <= now().hour < 22 else 0 }}
+
+    # Intégrer EUR/h donne EUR. On valorise chaque intervalle avec son prix,
+    # jamais tout le cumul du jour avec le dernier prix reçu.
+    - name: Chauffage débit coût HC
+      default_entity_id: sensor.chauffage_debit_cout_hc
+      unique_id: chauffage_debit_cout_hc
+      unit_of_measurement: EUR/h
+      state_class: measurement
+      icon: mdi:currency-eur
+      availability: >-
+        {% set p = states('sensor.chauffage_puissance_hc') %}
+        {{ is_number(p) and (p | float(0) == 0 or is_number(states('sensor.chauffage_energie_tarif'))) }}
+      state: >-
+        {{ (states('sensor.chauffage_puissance_hc') | float(0) / 1000
+           * states('sensor.chauffage_energie_tarif') | float(0)) | round(8) }}
+
+    - name: Chauffage débit coût HP
+      default_entity_id: sensor.chauffage_debit_cout_hp
+      unique_id: chauffage_debit_cout_hp
+      unit_of_measurement: EUR/h
+      state_class: measurement
+      icon: mdi:currency-eur
+      availability: >-
+        {% set p = states('sensor.chauffage_puissance_hp') %}
+        {{ is_number(p) and (p | float(0) == 0 or is_number(states('sensor.chauffage_energie_tarif'))) }}
+      state: >-
+        {{ (states('sensor.chauffage_puissance_hp') | float(0) / 1000
+           * states('sensor.chauffage_energie_tarif') | float(0)) | round(8) }}
+
+    - name: Chauffage énergie jour
+      default_entity_id: sensor.chauffage_energie_jour
+      unique_id: chauffage_energie_jour
+      unit_of_measurement: kWh
+      device_class: energy
+      # Affichage seulement : les deux compteurs se remettent à zéro séparément.
+      # Ne pas produire de statistiques longue durée sur leur somme journalière.
+      availability: >-
+        {{ is_number(states('sensor.chauffage_energie_hc_jour'))
+           and is_number(states('sensor.chauffage_energie_hp_jour')) }}
+      state: >-
+        {{ (states('sensor.chauffage_energie_hc_jour') | float(0)
+           + states('sensor.chauffage_energie_hp_jour') | float(0)) | round(4) }}
+
+    - name: Chauffage coût jour
+      default_entity_id: sensor.chauffage_cout_jour
+      unique_id: chauffage_cout_jour
+      unit_of_measurement: EUR
+      device_class: monetary
+      availability: >-
+        {{ is_number(states('sensor.chauffage_cout_hc_jour'))
+           and is_number(states('sensor.chauffage_cout_hp_jour')) }}
+      state: >-
+        {{ (states('sensor.chauffage_cout_hc_jour') | float(0)
+           + states('sensor.chauffage_cout_hp_jour') | float(0)) | round(4) }}
+
+# ==================== QUALITÉ DE LA JOURNÉE ====================
+# Mémoire restaurée : le cumul connu reste affichable, mais un trou de mesure
+# ou un redémarrage rend la journée partielle jusqu'au prochain jour local.
+- triggers:
+    - trigger: homeassistant
+      event: start
+    - trigger: state
+      entity_id:
+        - sensor.chauffage_puissance_estimee
+        - sensor.chauffage_energie_tarif
+    - trigger: time_pattern
+      minutes: /1
+  sensor:
+    - name: Chauffage énergie qualité
+      default_entity_id: sensor.chauffage_energie_qualite
+      unique_id: chauffage_energie_qualite
+      icon: mdi:information-outline
+      state: >-
+        {% set a = this.attributes if this is defined else {} %}
+        {% set meme_jour = a.get('date_locale') == now().date().isoformat() %}
+        {% set demarrage = trigger is defined and trigger.platform == 'homeassistant' %}
+        {% set p = states('sensor.chauffage_puissance_estimee') %}
+        {% set prix_manquant = p | float(0) > 0 and not is_number(states('sensor.chauffage_energie_tarif')) %}
+        {% if not is_number(p) %}
+          Données indisponibles
+        {% elif not a.get('date_locale') or demarrage or prix_manquant
+                 or (meme_jour and (a.get('energie_partielle', false) or a.get('cout_partiel', false))) %}
+          Estimation partielle
+        {% else %}
+          Énergie et coût estimés
+        {% endif %}
+      attributes:
+        date_locale: "{{ now().date().isoformat() }}"
+        energie_partielle: >-
+          {% set a = this.attributes if this is defined else {} %}
+          {{ not a.get('date_locale')
+             or (trigger is defined and trigger.platform == 'homeassistant')
+             or not is_number(states('sensor.chauffage_puissance_estimee'))
+             or (a.get('date_locale') == now().date().isoformat() and a.get('energie_partielle', false)) }}
+        cout_partiel: >-
+          {% set a = this.attributes if this is defined else {} %}
+          {% set p = states('sensor.chauffage_puissance_estimee') %}
+          {{ not a.get('date_locale')
+             or (trigger is defined and trigger.platform == 'homeassistant')
+             or not is_number(p)
+             or (p | float(0) > 0 and not is_number(states('sensor.chauffage_energie_tarif')))
+             or (a.get('date_locale') == now().date().isoformat()
+                 and (a.get('energie_partielle', false) or a.get('cout_partiel', false))) }}

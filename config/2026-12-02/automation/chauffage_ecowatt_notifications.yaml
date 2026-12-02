@@ -1,0 +1,283 @@
+# MELL-014 — notifications EcoWatt persistantes, flux unique réel ou forcé.
+# Même titre, texte, actions, références et transport dans les deux modes.
+# Effacer acquitte cet épisode pour la personne et retire ses téléphones/tablettes.
+# Le transport commun MELL-005 reste inchangé. Aucune commande de chauffage.
+# automation: !include_dir_merge_list automation/
+- id: ecowatt_notifications_signal_courant
+  alias: EcoWatt — notifications du signal courant
+  description: MELL-014 — même boucle et même notification pour RTE réel ou forçage ; retrait et acquittement par
+    épisode/personne.
+  mode: queued
+  max: 50
+  max_exceeded: warning
+  trigger:
+  - platform: state
+    entity_id:
+    - sensor.ecowatt_signal_courant
+    - input_boolean.ecowatt_notifications_actives
+    - input_boolean.ecowatt_notifications_reglages_initialises
+    - input_boolean.ecowatt_notifications_michel_actives
+    - input_boolean.ecowatt_notifications_michel_vert
+    - input_boolean.ecowatt_notifications_michel_orange
+    - input_boolean.ecowatt_notifications_michel_rouge
+    - input_boolean.ecowatt_notifications_ciscoo_actives
+    - input_boolean.ecowatt_notifications_ciscoo_vert
+    - input_boolean.ecowatt_notifications_ciscoo_orange
+    - input_boolean.ecowatt_notifications_ciscoo_rouge
+    - input_select.ecowatt_notifications_michel_destinataires
+    - input_select.ecowatt_notifications_ciscoo_destinataires
+    - sensor.chauffage_notifications_configuration
+    - group.mell_utilisateurs
+    - sensor.ecowatt_signal_chauffage
+    - input_select.ecowatt_source_signal
+    - input_boolean.ecowatt_test_notifications
+  - platform: state
+    entity_id:
+    - person.michel
+    - person.ciscoo
+  - platform: homeassistant
+    event: start
+  - platform: time_pattern
+    seconds: /30
+  - platform: event
+    event_type: mobile_app_notification_action
+  action:
+  - variables:
+      _personnes: '{% from ''chauffage_ecowatt_notifications.jinja'' import ecowatt_notifications_profils %}{{ (ecowatt_notifications_profils
+        | as_function)() }}'
+  - if: '{{ is_state(''input_boolean.ecowatt_notifications_reglages_initialises'', ''off'') }}'
+    then:
+    - condition: template
+      value_template: "{% set pret = namespace(valeur=true) %} {% for personne, reglage in _personnes.items() %}\n\
+        \  {% if states(reglage.actif) not in ['on', 'off']\n      or states(reglage.destinataires) not in ['Appareils\
+        \ présents', 'Tous les appareils'] %}\n    {% set pret.valeur = false %}\n  {% endif %}\n  {% for couleur\
+        \ in reglage.couleurs.values() %}\n    {% if states(couleur) not in ['on', 'off'] %}{% set pret.valeur =\
+        \ false %}{% endif %}\n  {% endfor %}\n{% endfor %} {{ pret.valeur }}"
+    - repeat:
+        for_each: '{{ _personnes | list }}'
+        sequence:
+        - service: input_boolean.turn_on
+          target:
+            entity_id: "{{ [_personnes[repeat.item].actif,\n    _personnes[repeat.item].couleurs[2], _personnes[repeat.item].couleurs[3]]\
+              \ }}"
+        - service: input_boolean.turn_off
+          target:
+            entity_id: '{{ _personnes[repeat.item].couleurs[0] }}'
+        - service: input_select.select_option
+          target:
+            entity_id: '{{ _personnes[repeat.item].destinataires }}'
+          data:
+            option: Appareils présents
+    - service: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.ecowatt_notifications_reglages_initialises
+  - repeat:
+      for_each: '{{ _personnes | list }}'
+      sequence:
+      - variables:
+          _personne: '{{ repeat.item }}'
+          _reglage: '{{ _personnes[repeat.item] }}'
+      - repeat:
+          for_each: '{{ [dict(entite=_reglage.memoire,prefixe=''melleray|ecowatt|''),dict(entite=_reglage.memoire
+            ~ ''_test'',prefixe=''melleray|ecowatt_test|'')] }}'
+          sequence:
+          - variables:
+              _legacy: '{{ repeat.item }}'
+              _memo_legacy: '{{ states(_legacy.entite) | from_json({}) }}'
+          - if: '{{ _memo_legacy is mapping and _memo_legacy.episode | default('''') is string and (_memo_legacy.episode
+              | default('''')) is match(''^[023][|][0-9]{4}-[0-9]{2}-[0-9]{2}T'') and (_memo_legacy.episode | length)
+              < 100 }}'
+            then:
+            - service: script.chauffage_notification_mobile
+              continue_on_error: true
+              data:
+                personne: '{{ _personne }}'
+                title: ''
+                message: clear_notification
+                reference: '{{ _legacy.prefixe ~ _memo_legacy.episode ~ "|" ~ _personne }}'
+                options: {}
+            - service: input_text.set_value
+              target:
+                entity_id: '{{ _legacy.entite }}'
+              data:
+                value: '{}'
+  - variables:
+      _signal: '{% from ''chauffage_ecowatt_notifications.jinja'' import ecowatt_notification_signal %}{{ (ecowatt_notification_signal
+        | as_function)() }}'
+      _memo_episode: '{{ states(''input_text.ecowatt_notifications_episode'') | from_json({}) }}'
+      _action: '{{ trigger.event.data.get(''action'','''') | string if trigger is defined and trigger.platform ==
+        ''event'' else '''' }}'
+  - condition: template
+    value_template: '{{ states[''input_text.ecowatt_notifications_episode''] is not none and not is_state(''input_text.ecowatt_notifications_episode'',''unavailable'')
+      }}'
+  - variables:
+      _episode: '{{ _memo_episode.id if _memo_episode is mapping and (not _signal.valide or _memo_episode.signature
+        | default('''') == _signal.signature) and (_memo_episode.id | default('''') | string) is match(''^e[0-9]{20}$'')
+        else ''e'' ~ now().strftime(''%Y%m%d%H%M%S%f'') }}'
+  - if: '{{ _signal.valide and (not (_memo_episode is mapping) or _memo_episode.id | default('''') != _episode or
+      _memo_episode.fin | default(0) != _signal.fin) }}'
+    then:
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.ecowatt_notifications_episode
+      data:
+        value: '{{ dict(id=_episode,signature=_signal.signature,code=_signal.code,fin=_signal.fin) | to_json }}'
+  - repeat:
+      for_each: '{{ _personnes | list }}'
+      sequence:
+      - variables:
+          _personne: '{{ repeat.item }}'
+          _reglage: '{{ _personnes[repeat.item] }}'
+          _memo_brute: '{{ states(_reglage.memoire) | from_json({}) }}'
+      - variables:
+          _memo: '{{ _memo_brute if _memo_brute is mapping else {} }}'
+          _reference: '{{ ''melleray|ecowatt|014|'' ~ _episode ~ ''|n'' ~ now().strftime(''%Y%m%d%H%M%S%f'') ~ ''|''
+            ~ _personne }}'
+          _effacer: '{{ _action == ''MELL_EW_CLEAR|'' ~ _memo.get(''r'','''') and (_memo.get(''e'','''') | string)
+            is match(''^e[0-9]{20}$'') and (_memo.get(''r'','''') | string) is match(''^melleray[|]ecowatt[|]014[|]e[0-9]{20}[|]n[0-9]{20}[|]person[.](michel|ciscoo)$'')
+            and _memo.get(''r'','''').split(''|'')[3] == _memo.e and _memo.get(''r'','''').split(''|'')[5] == _personne
+            }}'
+      - if: '{{ _effacer }}'
+        then:
+        - service: script.chauffage_notification_mobile
+          continue_on_error: true
+          data:
+            personne: '{{ _personne }}'
+            title: ''
+            message: clear_notification
+            reference: '{{ _memo.r }}'
+            options: {}
+        - variables:
+            _memo: '{{ dict(_memo,a=true,v=false) }}'
+        - service: input_text.set_value
+          target:
+            entity_id: '{{ _reglage.memoire }}'
+          data:
+            value: '{{ _memo | to_json }}'
+      - variables:
+          _autorise: '{% from ''chauffage_ecowatt_notifications.jinja'' import ecowatt_notification_autorisee %}{{
+            (ecowatt_notification_autorisee | as_function)(_personne,_reglage,_signal) }}'
+          _grace: '{% from ''chauffage_ecowatt_notifications.jinja'' import ecowatt_notification_grace %}{{ (ecowatt_notification_grace
+            | as_function)(_personne,_reglage,_memo_episode) }}'
+          _ancienne_reference_valide: '{{ (_memo.get(''e'','''') | string) is match(''^e[0-9]{20}$'') and (_memo.get(''r'','''')
+            | string) is match(''^melleray[|]ecowatt[|]014[|]e[0-9]{20}[|]n[0-9]{20}[|]person[.](michel|ciscoo)$'')
+            and _memo.get(''r'','''').split(''|'')[3] == _memo.e and _memo.get(''r'','''').split(''|'')[5] == _personne
+            }}'
+      - if: '{{ _ancienne_reference_valide and _memo.get(''v'',false) and (not (_autorise or _grace) or _memo.get(''e'','''')
+          != _episode) }}'
+        then:
+        - service: script.chauffage_notification_mobile
+          continue_on_error: true
+          data:
+            personne: '{{ _personne }}'
+            title: ''
+            message: clear_notification
+            reference: '{{ _memo.r }}'
+            options: {}
+        - variables:
+            _memo: '{{ dict(_memo,v=false) }}'
+        - service: input_text.set_value
+          target:
+            entity_id: '{{ _reglage.memoire }}'
+          data:
+            value: '{{ _memo | to_json }}'
+      - if: '{{ _autorise and states[_reglage.memoire] is not none and not is_state(_reglage.memoire,''unavailable'')
+          and not (_memo.get(''e'','''') == _episode and (_memo.get(''a'',false) or _memo.get(''v'',false))) }}'
+        then:
+        - variables:
+            _courant: '{% from ''chauffage_ecowatt_notifications.jinja'' import ecowatt_notification_signal %}{{
+              (ecowatt_notification_signal | as_function)() }}'
+            _retour_envoi:
+              envoye: false
+        - if: '{% from ''chauffage_ecowatt_notifications.jinja'' import ecowatt_notification_autorisee %}{{ (ecowatt_notification_autorisee
+            | as_function)(_personne,_reglage,_signal) }}'
+          then:
+          - service: script.chauffage_notification_mobile
+            continue_on_error: true
+            response_variable: _retour_envoi
+            data:
+              personne: '{{ _personne }}'
+              title: '{{ ''EcoWatt RTE — signal '' ~ _courant.couleur }}'
+              message: '{{ {0:''Heure vertueuse : vous pouvez reporter vos usages vers ce créneau à faible émission
+                de CO₂.'',2:''Le réseau électrique est tendu. Les éco-gestes et le report des usages aident à réduire
+                la consommation.'',3:''Le réseau électrique est très tendu. Des coupures peuvent être évitées si
+                la consommation baisse.''}[_courant.code] }}'
+              reference: '{{ _reference }}'
+              presents_uniquement: '{{ states(_reglage.destinataires) == ''Appareils présents'' }}'
+              validite_secondes: '{{ _courant.validite }}'
+              retour_statut: true
+              options:
+                persistent: true
+                sticky: true
+                alert_once: true
+                actions:
+                - action: '{{ ''MELL_EW_CLEAR|'' ~ _reference }}'
+                  title: Effacer la notification
+                  icon: sfsymbols:bell.slash
+          - if: '{{ _retour_envoi is mapping and _retour_envoi.envoye | default(false) | bool }}'
+            then:
+            - service: input_text.set_value
+              target:
+                entity_id: '{{ _reglage.memoire }}'
+              data:
+                value: '{{ dict(e=_episode,r=_reference,a=false,v=true) | to_json }}'
+  condition:
+  - condition: template
+    value_template: '{{ trigger is not defined or trigger.platform != ''event'' or (trigger.event.data.get(''action'','''')
+      | string).startswith(''MELL_EW_CLEAR|'') }}'
+- id: ecowatt_notifications_reception
+  alias: EcoWatt — retirer les notifications périmées à réception
+  description: MELL-014 — contrôle Android sans commande de chauffe ; aucun changement des acquittements.
+  mode: parallel
+  max: 30
+  max_exceeded: warning
+  trigger:
+  - platform: event
+    event_type: mobile_app_notification_received
+  condition:
+  - condition: template
+    value_template: '{{ (trigger.event.data.get(''group'','''') | string).startswith(''melleray|ecowatt|014|'')
+      and trigger.event.data.get(''message'','''') != ''clear_notification'' }}'
+  action:
+  - variables:
+      _reference: '{{ trigger.event.data.get(''group'','''') | string }}'
+      _tag: '{{ trigger.event.data.get(''tag'','''') | string }}'
+      _parties: '{{ _reference.split(''|'') }}'
+      _personnes: '{% from ''chauffage_ecowatt_notifications.jinja'' import ecowatt_notifications_profils %}{{ (ecowatt_notifications_profils
+        | as_function)() }}'
+  - condition: template
+    value_template: '{{ _parties | count == 6 and _parties[:3] == [''melleray'',''ecowatt'',''014''] and _parties[3]
+      is match(''^e[0-9]{20}$'') and _parties[4] is match(''^n[0-9]{20}$'') and _parties[5] in _personnes and _tag
+      == ''mell_'' ~ (_reference | sha256)[:40] }}'
+  - variables:
+      _personne: '{{ _parties[5] }}'
+      _reglage: '{{ _personnes[_personne] }}'
+      _emission: '{{ trigger.event.data.get(''when'',0) | float(0) }}'
+  - repeat:
+      for_each:
+      - 2
+      - 5
+      sequence:
+      - delay:
+          seconds: '{{ repeat.item }}'
+      - variables:
+          _signal: '{% from ''chauffage_ecowatt_notifications.jinja'' import ecowatt_notification_signal %}{{ (ecowatt_notification_signal
+            | as_function)() }}'
+          _memo_brute: '{{ states(_reglage.memoire) | from_json({}) }}'
+          _memo: '{{ _memo_brute if _memo_brute is mapping else {} }}'
+          _episode_courant: '{{ states(''input_text.ecowatt_notifications_episode'') | from_json({}) }}'
+          _autorise: '{% from ''chauffage_ecowatt_notifications.jinja'' import ecowatt_notification_autorisee %}{{
+            (ecowatt_notification_autorisee | as_function)(_personne,_reglage,_signal) }}'
+      - if: '{{ not _autorise or not (_episode_courant is mapping) or _episode_courant.get(''signature'','''') !=
+          _signal.signature or _episode_courant.get(''id'','''') != _parties[3] or _memo.get(''e'','''') != _parties[3]
+          or _memo.get(''r'','''') != _reference or _memo.get(''a'',false) or not _memo.get(''v'',false) or _emission
+          <= 0 or _emission > as_timestamp(now()) + 60 or as_timestamp(now()) - _emission > 120 }}'
+        then:
+        - service: script.chauffage_notification_mobile
+          continue_on_error: true
+          data:
+            personne: '{{ _personne }}'
+            title: ''
+            message: clear_notification
+            reference: '{{ _reference }}'
+            options: {}

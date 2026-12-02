@@ -1,0 +1,23 @@
+################################################################################
+### MELL-011 — RECALAGE HORAIRE DU SIGNAL ECOWATT
+### automation: !include_dir_merge_list automation/
+################################################################################
+# L'intégration conserve son polling de 16 min et son cache de 15 min.
+# update_entity réévalue aussi l'heure à partir du cache ; aucun REST parallèle.
+# Une seule entité suffit : now/today/calendrier partagent le même coordinator.
+# L'adaptateur refuse l'ancienne heure dès hh:00:00 ; actualisation à hh:00:01.
+- id: ecowatt_actualisation_horaire
+  alias: "EcoWatt — actualisation au changement d'heure"
+  description: "Recalage du signal en début d'heure et au démarrage. MELL-011."
+  mode: single
+  max_exceeded: silent
+  trigger:
+    - platform: time_pattern
+      minutes: "0"
+      seconds: "1"
+    - platform: homeassistant
+      event: start
+  action:
+    - service: homeassistant.update_entity
+      target:
+        entity_id: sensor.exterieur_ecowatt_rte_ecowatt_level_now
