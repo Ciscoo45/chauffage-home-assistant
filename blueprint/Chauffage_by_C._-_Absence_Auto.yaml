@@ -1,8 +1,8 @@
-  # MELL-012 — Absence Auto v2.62 ; correctif ciblé de v2.61.
+  # MELL-012 — Absence Auto v2.62b ; correctif ciblé de v2.61.
 
 blueprint:
   name: Chauffage by C. - Absence Auto
-  description: "\nversion Absence Auto – par Pièce : v2.62 – 2026-11-29\nauteur : Ciscoo45\n\n___\n\n\
+  description: "\nversion Absence Auto – par Pièce : v2.62b – 2026-11-29\nauteur : Ciscoo45\n\n___\n\n\
     ## Correctif v2.62\n\n- Boost prioritaire : référence directe à consigne_tempo, sans résolution EcoWatt.\n-\
     \ Tempo ignore déjà sa réduction pendant le Boost ; Absence et EcoWatt n’en ajoutent aucune.\n- Fin du Boost\
     \ : reprise de la chaîne Tempo → EcoWatt → Absence selon les réglages courants.\n\n## Correctif v2.61\n\n- Raccordement\
