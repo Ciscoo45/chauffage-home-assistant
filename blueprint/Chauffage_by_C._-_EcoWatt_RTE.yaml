@@ -1,8 +1,8 @@
 # MELL-014 — EcoWatt v1.31
 blueprint:
   name: Chauffage by C. - EcoWatt RTE
-  domain: automation
-  description: 'EcoWatt v1.31 — 2026-11-29
+
+  description: 'EcoWatt v1.32 — 2026-11-29
 
     Blueprint de gestion des signaux Orange et Rouge envoyé par EcoWatt RTE lorsque le réseau électrique est tendu.
 
@@ -28,6 +28,11 @@ blueprint:
     Hors-gel avec humidité : réduction du plafond thermique, sans double soustraction sur la demande.
 
     '
+    
+  source_url: https://github.com/Ciscoo45/chauffage-home-assistant/blob/Week-Vs-WE/blueprint/Chauffage_by_C._-_EcoWatt_RTE.yaml
+  domain: automation
+  
+    
   input:
     source:
       name: Consigne après Tempo (entrée)
